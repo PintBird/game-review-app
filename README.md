@@ -4,18 +4,11 @@
 
 The app is a Java console application. Requirements: JDK 21+ and Git.
 
-### Build and run from the command line
+## Run from Command Prompt (cmd.exe)
 
-```powershell
-# Ensure JAVA_HOME points at a JDK 21 install
-# e.g. winget install EclipseAdoptium.Temurin.21.JDK
-
-# Compile
+cd "C:\Users\pchmu\Documents\Code\game-review-app"
 javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
-
-# Run
 java -cp out lootbox.Main
-```
 
 ### Run via JAR
 
