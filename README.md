@@ -7,7 +7,9 @@ The app is a Java console application. Requirements: JDK 21+ and Git.
 ## Run from Command Prompt (cmd.exe)
 
 cd "C:\Users\pchmu\Documents\Code\game-review-app"
+
 javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
+
 java -cp out lootbox.Main
 
 ### Run via JAR
