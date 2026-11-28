@@ -1,3 +1,9 @@
+# Build output
+target/
+
+# Local account database (contains password hashes)
+users.txt
+
 # Compiled class file
 *.class
 

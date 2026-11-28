@@ -1,33 +1,49 @@
 package lootbox;
 
+/**
+ * A registered account. The password is kept only as a PBKDF2 hash.
+ */
 public class User {
-    private int userId;
-    private String username;
-    private String email;
-    private boolean isLoggedIn;
-    private String password;   // saved as plain text
 
-    public User(int userId, String username, String password) {
+    private final int userId;
+    private final String username;
+    private final String passwordHash;
+    private boolean loggedIn;
+
+    public User(int userId, String username, String passwordHash) {
         this.userId = userId;
         this.username = username;
-        this.password = password;
-        this.email = "";
-        this.isLoggedIn = false;
+        this.passwordHash = passwordHash;
     }
 
-    public int getUserId() { return userId; }
-    public String getUsername() { return username; }
-    public String getEmail() { return email; }
-    public boolean isLoggedIn() { return isLoggedIn; }
-    public String getPassword() { return password; }
+    public int getUserId() {
+        return userId;
+    }
 
-    // from the class diagram: login() and logout()
-    public boolean login(String attempt) {
-        isLoggedIn = password.equals(attempt);
-        return isLoggedIn;
+    public String getUsername() {
+        return username;
+    }
+
+    public boolean isLoggedIn() {
+        return loggedIn;
+    }
+
+    /**
+     * Checks the password and marks this user as logged in when it matches.
+     *
+     * @return true if the password is correct
+     */
+    public boolean login(String passwordAttempt) {
+        loggedIn = PasswordHasher.verify(passwordAttempt, passwordHash);
+        return loggedIn;
     }
 
     public void logout() {
-        isLoggedIn = false;
+        loggedIn = false;
+    }
+
+    /** Used by AuthService when saving accounts. Never expose this outside the package. */
+    String getPasswordHash() {
+        return passwordHash;
     }
 }
