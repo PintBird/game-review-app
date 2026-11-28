@@ -7,7 +7,7 @@ public class Main {
     private static final Scanner in = new Scanner(System.in);
     private static final GameCatalog catalog = new GameCatalog();
     private static final AdminGame adminGame = new AdminGame(catalog);
-    private static final Accounts accounts = new Accounts();
+    private static final AuthService accounts = new AuthService();
     private static User me;
     private static int reviewIds = 1;
 
@@ -22,7 +22,7 @@ public class Main {
                 case "1": search(); break;
                 case "2": browse(); break;
                 case "3": if (me == null) register(); else myLists(); break;
-                case "4": if (me == null) login(); else { me.logout(); me = null; } break;
+                case "4": if (me == null) login(); else { me.logout(); accounts.logout(); me = null; } break;
                 case "5": if (isAdmin()) addGame(); break;
                 case "6": if (isAdmin()) editGame(); break;
                 case "0": return;
@@ -56,9 +56,9 @@ public class Main {
 
     
     private static void register() {
-        String name = ask("Username: "), email = ask("Email: "), pw = ask("Password (6+ chars): ");
-        User u = accounts.register(name, email, pw, false);
-        System.out.println(u == null ? "Username taken or invalid input." : "Account created. You can log in now.");
+        String name = ask("Username: "), email = ask("Email: "), pw = ask("Password (8+ chars): ");
+        String error = accounts.register(name, email, pw, false);
+        System.out.println(error == null ? "Account created. You can log in now." : error);
     }
 
     private static void login() {
@@ -193,7 +193,8 @@ public class Main {
         catalog.addGame("Marvel Rivals", "Team-based hero shooter", "Action", "NetEase Games", LocalDate.of(2024, 12, 6));
         catalog.addGame("Cuphead", "Run-and-gun boss rush in 1930s cartoon style", "Platformer", "Studio MDHR", LocalDate.of(2017, 9, 29));
         catalog.addGame("Subnautica", "Survive on an alien ocean world", "Survival", "Unknown Worlds", LocalDate.of(2018, 1, 23));
-        User pb = accounts.register("PintBird", "pintbird@example.com", "password1", false);
+        accounts.register("PintBird", "pintbird@example.com", "password1", false);
+        User pb = accounts.getUser("PintBird");
         new Review(reviewIds++, pb, h2, "Hades II is more Hades, and that's not a bad thing. But after a fantastic first stretch, the endgame drags, progression stops changing how you play, and the story doesn't land the way the first game's did. It feels more like a big expansion than a true sequel.", 4, Review.Disclosure.PURCHASED).publishReview();
     }
 }

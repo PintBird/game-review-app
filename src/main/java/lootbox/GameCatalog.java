@@ -85,6 +85,26 @@ public class GameCatalog {
         return firstN(sorted, count);
     }
 
+    // Trending games first, then the newest releases, with no repeats.
+    // Returns at most 'count' games.
+    public List<Game> trendingAndNew(int count) {
+        List<Game> results = new ArrayList<>();
+        for (Game game : trending(count)) {
+            if (!results.contains(game)) {
+                results.add(game);
+            }
+        }
+        for (Game game : newlyReleased(count)) {
+            if (results.size() >= count) {
+                break;
+            }
+            if (!results.contains(game)) {
+                results.add(game);
+            }
+        }
+        return results;
+    }
+
     // Returns only the first 'count' items of a list.
     private List<Game> firstN(List<Game> list, int count) {
         if (list.size() <= count) {
