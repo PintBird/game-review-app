@@ -1,1 +1,1 @@
-Date  -  Version  -   Prompt  -   What the AI produced  -    What you changed or rejected, and why 
+Date  -  Person  -   Prompt(Copy Past Exact Prompt)  -   What the AI produced(Summary)  -    What you changed or rejected, and why 
