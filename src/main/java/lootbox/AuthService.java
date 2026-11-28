@@ -16,7 +16,7 @@ public class AuthService {
     }
 
     // Returns null if it worked, or an error message if it didn't.
-    public String register(String username, String password) {
+    public String register(String username, String email, String password, boolean admin) {
         if (username.length() < 3 || username.length() > 20) {
             return "Username must be 3-20 characters.";
         }
@@ -31,7 +31,7 @@ public class AuthService {
         }
 
         int newId = users.size() + 1;
-        users.add(new User(newId, username, password));
+        users.add(new User(newId, username, email, password, admin));
         saveUsers();
         return null;
     }
@@ -60,6 +60,11 @@ public class AuthService {
         return currentUser;
     }
 
+    // Looks up a stored user by name (ignoring upper/lower case), or null.
+    public User getUser(String username) {
+        return findUser(username);
+    }
+
     // Looks for a user by name. Ignores upper/lower case so "Bob" and "bob" are the same.
     private User findUser(String username) {
         for (User u : users) {
@@ -71,12 +76,13 @@ public class AuthService {
     }
 
     // ---------- saving and loading ----------
-    // Each line in users.txt looks like:  id,username,password
+    // Each line in users.txt looks like:  id,username,email,admin,password
 
     private void saveUsers() {
         try (PrintWriter out = new PrintWriter(new FileWriter(FILE_NAME))) {
             for (User u : users) {
-                out.println(u.getUserId() + "," + u.getUsername() + "," + u.getPassword());
+                out.println(u.getUserId() + "," + u.getUsername() + "," + u.getEmail()
+                        + "," + u.isAdmin() + "," + u.getPassword());
             }
         } catch (IOException e) {
             System.out.println("Could not save users: " + e.getMessage());
@@ -91,9 +97,14 @@ public class AuthService {
         try (BufferedReader in = new BufferedReader(new FileReader(file))) {
             String line;
             while ((line = in.readLine()) != null) {
-                // limit of 3 so a password with a comma in it still works
-                String[] parts = line.split(",", 3);
-                if (parts.length == 3) {
+                // limit of 5 so a password with a comma in it still works
+                String[] parts = line.split(",", 5);
+                if (parts.length == 5) {
+                    int id = Integer.parseInt(parts[0]);
+                    boolean admin = Boolean.parseBoolean(parts[3]);
+                    users.add(new User(id, parts[1], parts[2], parts[4], admin));
+                } else if (parts.length == 3) {
+                    // older file format: id,username,password
                     int id = Integer.parseInt(parts[0]);
                     users.add(new User(id, parts[1], parts[2]));
                 }

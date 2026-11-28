@@ -4,6 +4,9 @@
 # Log file
 *.log
 
+# Local user accounts (contains plain-text passwords)
+users.txt
+
 # BlueJ files
 *.ctxt
 

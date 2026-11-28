@@ -1,15 +1,76 @@
 # game-review-app
 
-## Project Plan
+## Run the app
 
-End of Week 1:
-Set up the project skeleton with the basic classes implemented. Write the run instructions, and complete FR-1.
+The app is a Java console application. Requirements: JDK 21+ and Git.
 
-End of Week 2:
-Build a basic UI and connect it to the class logic.
+### Build and run from the command line
 
-End of Week 3: 
-Get the remaining FRs working. Add input validation and error handling.
+```powershell
+# Ensure JAVA_HOME points at a JDK 21 install
+# e.g. winget install EclipseAdoptium.Temurin.21.JDK
 
-End of Week 4:
-Deliver a complete, tested, and documented application. Gather evidence for the NFRs, and polish the final product.
+# Compile
+javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
+
+# Run
+java -cp out lootbox.Main
+```
+
+### Run via JAR
+
+```powershell
+# From the repo root
+jar cfe LootBox.jar lootbox.Main -C out .
+java -jar LootBox.jar
+```
+
+### Running from an IDE
+
+Import the project as a standard Java project. Set the source root to `src/main/java` and the
+package to `lootbox`. The entry point is `lootbox.Main` with `main(String[] args)`.
+
+## Project structure
+
+```
+src/main/java/lootbox/
+    Main.java       — Console UI (search, browse, register/login, reviews, voting, lists, admin)
+    User.java       — User model with email, admin flag, and saved-game lists
+    UserList.java   — A named list of games (e.g. "Favorites")
+    Game.java       — Game model with title, description, genre, developer, release date
+    GameCatalog.java— Game catalogue with search, browse-by-genre, trending/new
+    Review.java     — Review with scoring, disclosure, and voting
+    Vote.java       — A user's upvote (+1) or downvote (-1) on a review
+    AdminGame.java  — Admin add/edit game
+    AuthService.java— Account persistence (users.txt) with register/login/logout
+```
+
+## Frames of reference (FR)
+
+| FR | Description |
+|----|-------------|
+| FR1 | Creating accounts and logging in. Users are stored in `users.txt`. |
+| FR2 | Searching games by title. |
+| FR3 | When no matches are found, fall back to trending + newly released games. |
+| FR4 | Browsing games by genre. |
+| FR5 | Writing a review with a mandatory disclosure (PURCHASED / RECEIVED_FREE / PAID_TO_REVIEW). |
+| FR6 | Voting (up/down) on existing reviews; cannot vote on one's own review. |
+| FR7 | Adding a game to a user's saved list ("Favorites" etc.). |
+| FR8 | Administrator can add and edit games. |
+| FR9 | Admin and regular users have separate menu paths. |
+
+## File format
+
+`users.txt` (generated on first run):
+
+```
+id,username,email,admin,password
+```
+
+The file is listed in `.gitignore` so it never gets committed.
+
+## Week 1 checklist
+
+- [x] Set up the project skeleton with the basic classes implemented.
+- [x] Write the run instructions.
+- [x] Complete FR-1 (account creation and login).
