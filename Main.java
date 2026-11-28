@@ -6,6 +6,7 @@ import java.util.*;
 public class Main {
     private static final Scanner in = new Scanner(System.in);
     private static final GameCatalog catalog = new GameCatalog();
+    private static final AdminGame adminGame = new AdminGame(catalog);
     private static final Accounts accounts = new Accounts();
     private static User me;
     private static int reviewIds = 1;
@@ -30,7 +31,7 @@ public class Main {
         }
     }
 
-    // ---------- helpers ----------
+    
     private static String ask(String p) {
         System.out.print(p);
         if (!in.hasNextLine()) System.exit(0);
@@ -53,7 +54,7 @@ public class Main {
         return me != null;
     }
 
-    // ---------- accounts ----------
+    
     private static void register() {
         String name = ask("Username: "), email = ask("Email: "), pw = ask("Password (6+ chars): ");
         User u = accounts.register(name, email, pw, false);
@@ -66,13 +67,14 @@ public class Main {
         else { me = u; System.out.println("Welcome, " + u.getUsername() + "!"); }
     }
 
-    // ---------- search & browse ----------
+    
     private static void search() {
         List<Game> results = catalog.searchGame(ask("Search title: "));
-        if (results.isEmpty()) { // FR3
-            System.out.println("No matches found. Trending and newly released games:");
-            results = new ArrayList<>(new LinkedHashSet<>(catalog.trending(3)));
-            for (Game g : catalog.newlyReleased(3)) if (!results.contains(g)) results.add(g);
+        if (results.isEmpty()) {
+            // FR3: nothing matched, so show a message and then trending + new games
+            System.out.println("No matches found.");
+            System.out.println("Trending and newly released games:");
+            results = catalog.trendingAndNew(3);
         }
         pickGame(results);
     }
@@ -129,7 +131,7 @@ public class Main {
         System.out.println(ok ? "Vote recorded." : "You can't vote on your own review (or invalid choice).");
     }
 
-    // ---------- custom lists (user story FR-5) ----------
+    
     private static void addToList(Game g) {
         if (me.getLists().isEmpty()) me.createList("Favorites");
         List<UserList> ls = me.getLists();
@@ -152,18 +154,19 @@ public class Main {
         }
     }
 
-    // ---------- admin (FR7) ----------
+    
     private static LocalDate askDate(String p, LocalDate fallback) {
         String s = ask(p);
         if (s.isEmpty()) return fallback;
-        try { return LocalDate.parse(s); } catch (Exception e) { System.out.println("Bad date, keeping old value."); return fallback; }
+        try { return LocalDate.parse(s); } catch (Exception e) { System.out.println("Invalid date (use YYYY-MM-DD)."); return fallback; }
     }
 
     private static void addGame() {
-        String t = ask("Title: "), d = ask("Description: "), g = ask("Genre: "), dev = ask("Developer: ");
-        LocalDate date = askDate("Release date (YYYY-MM-DD): ", LocalDate.now());
-        catalog.addGame(t, d, g, dev, date);
-        System.out.println("Game added.");
+        String title = ask("Title: "), description = ask("Description: ");
+        String genre = ask("Genre: "), developer = ask("Developer: ");
+        LocalDate date = askDate("Release date (YYYY-MM-DD): ", null);
+        String error = adminGame.addGame(me, title, description, genre, developer, date);
+        System.out.println(error == null ? "Game added." : error);
     }
 
     private static void editGame() {
@@ -172,15 +175,16 @@ public class Main {
         int n = askInt("Game #: ", 1, all.size());
         if (n < 0) return;
         Game g = all.get(n - 1);
-        String s;
-        if (!(s = ask("Title [" + g.getTitle() + "]: ")).isEmpty()) g.setTitle(s);
-        if (!(s = ask("Genre [" + g.getGenre() + "]: ")).isEmpty()) g.setGenre(s);
-        if (!(s = ask("Developer [" + g.getDeveloper() + "]: ")).isEmpty()) g.setDeveloper(s);
-        g.setReleaseDate(askDate("Release date [" + g.getReleaseDate() + "]: ", g.getReleaseDate()));
-        System.out.println("Game updated.");
+        System.out.println("Press Enter to keep the current value.");
+        String title = ask("Title [" + g.getTitle() + "]: ");
+        String genre = ask("Genre [" + g.getGenre() + "]: ");
+        String developer = ask("Developer [" + g.getDeveloper() + "]: ");
+        LocalDate date = askDate("Release date [" + g.getReleaseDate() + "]: ", null);
+        String error = adminGame.editGame(me, g.getGameId(), title, genre, developer, date);
+        System.out.println(error == null ? "Game updated." : error);
     }
 
-    // ---------- sample data ----------
+    
     private static void seed() {
         accounts.register("admin", "admin@lootbox.dev", "admin123", true);
         Game h2 = catalog.addGame("Hades 2", "Battle beyond the Underworld using dark sorcery to take on the Titan of Time in this bewitching sequel to the award-winning rogue-like dungeon crawler.", "Action", "Supergiant Games", LocalDate.of(2025, 9, 25));
