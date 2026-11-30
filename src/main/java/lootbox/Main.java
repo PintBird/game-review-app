@@ -1,7 +1,9 @@
 package lootbox;
 
+import java.awt.GraphicsEnvironment;
 import java.time.LocalDate;
 import java.util.*;
+import javax.swing.SwingUtilities;
 
 public class Main {
     private static final Scanner in = new Scanner(System.in);
@@ -14,7 +16,16 @@ public class Main {
 
     public static void main(String[] args) {
         DemoData.seed(catalog, accounts);
-        seed();
+        seedReviews();
+        if (GraphicsEnvironment.isHeadless()
+                || (args.length > 0 && "--console".equalsIgnoreCase(args[0]))) {
+            runConsole();
+            return;
+        }
+        SwingUtilities.invokeLater(() -> new LootBoxUI(catalog, searchService).setVisible(true));
+    }
+
+    private static void runConsole() {
         while (true) {
             System.out.println("\n=== LootBox ===" + (me != null ? "  (" + me.getUsername() + ")" : ""));
             System.out.println("1) Search  2) Browse by genre  "
@@ -185,15 +196,8 @@ public class Main {
     }
 
     
-    private static void seed() {
-        accounts.register("admin", "admin@lootbox.dev", "admin123", true);
-        Game h2 = catalog.addGame("Hades 2", "Battle beyond the Underworld using dark sorcery to take on the Titan of Time in this bewitching sequel to the award-winning rogue-like dungeon crawler.", "Action", "Supergiant Games", LocalDate.of(2025, 9, 25));
-        catalog.addGame("Hades", "Defy the god of the dead", "Action", "Supergiant Games", LocalDate.of(2020, 9, 17));
-        catalog.addGame("Pyre", "Pyre is a party-based RPG", "Adventure", "Supergiant Games", LocalDate.of(2017, 7, 25));
-        catalog.addGame("Marvel Rivals", "Team-based hero shooter", "Action", "NetEase Games", LocalDate.of(2024, 12, 6));
-        catalog.addGame("Cuphead", "Run-and-gun boss rush in 1930s cartoon style", "Platformer", "Studio MDHR", LocalDate.of(2017, 9, 29));
-        catalog.addGame("Subnautica", "Survive on an alien ocean world", "Survival", "Unknown Worlds", LocalDate.of(2018, 1, 23));
-        accounts.register("PintBird", "pintbird@example.com", "password1", false);
+    private static void seedReviews() {
+        Game h2 = catalog.searchGame("Hades 2").get(0);
         User pb = accounts.getUser("PintBird");
         new Review(reviewIds++, pb, h2, "Hades II is more Hades, and that's not a bad thing. But after a fantastic first stretch, the endgame drags, progression stops changing how you play, and the story doesn't land the way the first game's did. It feels more like a big expansion than a true sequel.", 4, Review.Disclosure.PURCHASED).publishReview();
     }
