@@ -1,5 +1,7 @@
 Date  -  Person  -   Prompt(Copy Past Exact Prompt)  -   What the AI produced(Summary)  -    What you changed or rejected, and why 
+
 11/28 - Piotr - Implement the JDK class using our existing Class skeleton while keeping existing method signatures and behavior intact. Handle edge cases cleanly, explain key implementation choices briefly, and do not alter unrelated classes or public interfaces unless necessary. - reformated our file strucutre to work with JDK so moved all our files into src/main/java/lootbox, then rewrote our readme to know how to access said file - Two methods in the original skeleton had non-standard capitalization, which tempted a cleanup pass, but renaming them would break existing interface contracts across the package.
+
 11/29 - Piotr - Update my Java implementation in [path/to/your/src or Activity/Controller] to match the layout in the attached LootBox screen and add a functional game search bar:
 2. Functional Search Behavior:
    - Filter games dynamically as the user types (case-insensitive match on game title, and optionally genre/tags) and support submitting/clearing the search.
