@@ -9,6 +9,7 @@ public class Game {
     private LocalDate releaseDate;
     private float overallRating;
     private final List<Review> reviews = new ArrayList<>();
+    private String coverUrl; // RAWG background_image URL
 
     public Game(int gameId, String title, String description, String genre, String developer, LocalDate releaseDate) {
         this.gameId = gameId; this.title = title; this.description = description;
@@ -51,4 +52,6 @@ public class Game {
     public void setGenre(String v) { genre = v; }
     public void setDeveloper(String v) { developer = v; }
     public void setReleaseDate(LocalDate v) { releaseDate = v; }
+    public String getCoverUrl() { return coverUrl; }
+    public void setCoverUrl(String v) { coverUrl = v; }
 }

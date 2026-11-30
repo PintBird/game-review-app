@@ -10,8 +10,10 @@ public class Main {
     private static final AuthService accounts = new AuthService();
     private static User me;
     private static int reviewIds = 1;
+    private static final GameSearchService searchService = new GameSearchService();
 
     public static void main(String[] args) {
+        DemoData.seed(catalog, accounts);
         seed();
         while (true) {
             System.out.println("\n=== LootBox ===" + (me != null ? "  (" + me.getUsername() + ")" : ""));
@@ -69,12 +71,10 @@ public class Main {
 
     
     private static void search() {
-        List<Game> results = catalog.searchGame(ask("Search title: "));
+        List<Game> results = searchService.search(catalog.all(), ask("Search title: "));
         if (results.isEmpty()) {
-            // FR3: nothing matched, so show a message and then trending + new games
-            System.out.println("No matches found.");
-            System.out.println("Trending and newly released games:");
-            results = catalog.trendingAndNew(3);
+            // Show trending + new as fallback
+            results = searchService.recommendations(catalog.all(), 3);
         }
         pickGame(results);
     }

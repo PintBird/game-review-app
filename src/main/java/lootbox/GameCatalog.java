@@ -10,6 +10,7 @@ public class GameCatalog {
 
     private ArrayList<Game> games = new ArrayList<>();
     private int nextGameId = 1;
+    private final GameSearchService searchService = new GameSearchService();
 
     // Adds a new game to the catalog and returns it.
     public Game addGame(String title, String description, String genre, String developer, LocalDate releaseDate) {
@@ -30,20 +31,7 @@ public class GameCatalog {
     // - an empty search returns all games
     // - if nothing matches, the list is empty
     public List<Game> searchGame(String text) {
-        if (text == null || text.trim().isEmpty()) {
-            return all();
-        }
-
-        String search = text.trim().toLowerCase();
-        List<Game> results = new ArrayList<>();
-
-        for (Game game : games) {
-            String title = game.getTitle().toLowerCase();
-            if (title.contains(search)) {
-                results.add(game);
-            }
-        }
-        return results;
+        return searchService.search(all(), text);
     }
 
     // ---------- extra methods that Main.java uses ----------
