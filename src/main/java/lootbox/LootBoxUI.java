@@ -1,0 +1,469 @@
+package lootbox;
+
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+import java.util.List;
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuItem;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+
+final class LootBoxUI extends JFrame {
+    private static final Color CORAL = new Color(255, 91, 98);
+    private static final Color SEARCH_BACKGROUND = new Color(241, 234, 243);
+    private static final Color MAUVE = new Color(177, 154, 154);
+    private static final Font SERIF = new Font(Font.SERIF, Font.PLAIN, 30);
+
+    private final GameCatalog catalog;
+    private final GameSearchService searchService;
+    private final PlaceholderTextField searchField = new PlaceholderTextField("Search Video Game");
+    private final JPanel content = new JPanel();
+
+    LootBoxUI(GameCatalog catalog, GameSearchService searchService) {
+        super("LootBox");
+        this.catalog = catalog;
+        this.searchService = searchService;
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setMinimumSize(new Dimension(380, 640));
+        setSize(430, 850);
+        setLocationRelativeTo(null);
+        getContentPane().setBackground(Color.WHITE);
+        setLayout(new BorderLayout());
+        add(createHeader(), BorderLayout.NORTH);
+
+        content.setBackground(Color.WHITE);
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setBorder(BorderFactory.createEmptyBorder(18, 22, 30, 22));
+        JScrollPane scrollPane = new JScrollPane(content);
+        scrollPane.setBorder(null);
+        scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(18);
+        add(scrollPane, BorderLayout.CENTER);
+
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { renderContent(); }
+            @Override public void removeUpdate(DocumentEvent event) { renderContent(); }
+            @Override public void changedUpdate(DocumentEvent event) { renderContent(); }
+        });
+        searchField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "clearSearch");
+        searchField.getActionMap().put("clearSearch", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent event) { searchField.setText(""); }
+        });
+        renderContent();
+    }
+
+    private JPanel createHeader() {
+        JPanel header = new JPanel();
+        header.setBackground(Color.WHITE);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setBackground(Color.WHITE);
+        topBar.setPreferredSize(new Dimension(400, 60));
+        topBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+
+        JButton menuButton = new JButton(new MenuIcon());
+        menuButton.setToolTipText("Menu");
+        menuButton.setBorderPainted(false);
+        menuButton.setContentAreaFilled(false);
+        menuButton.setFocusPainted(false);
+        menuButton.addActionListener(event -> showMenu(menuButton));
+        topBar.add(menuButton, BorderLayout.WEST);
+
+        JLabel title = new JLabel("LootBox", new LightningIcon(CORAL), SwingConstants.CENTER);
+        title.setFont(new Font(Font.SERIF, Font.PLAIN, 36));
+        title.setForeground(CORAL);
+        title.setIconTextGap(5);
+        topBar.add(title, BorderLayout.CENTER);
+
+        JButton avatar = new JButton(new AvatarIcon());
+        avatar.setToolTipText("Profile");
+        avatar.setBorderPainted(false);
+        avatar.setContentAreaFilled(false);
+        avatar.setFocusPainted(false);
+        topBar.add(avatar, BorderLayout.EAST);
+        header.add(topBar);
+
+        JPanel searchPill = new RoundedPanel(30, SEARCH_BACKGROUND);
+        searchPill.setLayout(new BorderLayout(8, 0));
+        searchPill.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 14));
+        searchPill.setPreferredSize(new Dimension(400, 58));
+        searchPill.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+
+        searchField.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+        searchField.setForeground(CORAL);
+        searchField.setCaretColor(CORAL);
+        searchField.setBorder(BorderFactory.createEmptyBorder());
+        searchField.setOpaque(false);
+        searchPill.add(searchField, BorderLayout.CENTER);
+
+        JButton searchButton = new JButton(new SearchIcon(CORAL));
+        searchButton.setToolTipText("Search games");
+        searchButton.getAccessibleContext().setAccessibleName("Search games");
+        searchButton.setBorderPainted(false);
+        searchButton.setContentAreaFilled(false);
+        searchButton.setFocusPainted(false);
+        searchButton.addActionListener(event -> renderContent());
+        searchPill.add(searchButton, BorderLayout.EAST);
+        header.add(Box.createVerticalStrut(2));
+        header.add(searchPill);
+        header.add(Box.createVerticalStrut(8));
+        return header;
+    }
+
+    private void showMenu(Component anchor) {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem home = new JMenuItem("Popular games");
+        home.addActionListener(event -> searchField.setText(""));
+        menu.add(home);
+        JMenu browse = new JMenu("Browse genres");
+        menu.add(browse);
+        for (String genre : catalog.genres()) {
+            JMenuItem genreItem = new JMenuItem(genre);
+            genreItem.addActionListener(event -> searchField.setText(genre));
+            browse.add(genreItem);
+        }
+        menu.show(anchor, 0, anchor.getHeight());
+    }
+
+    private void renderContent() {
+        content.removeAll();
+        String query = searchField.getText().trim();
+        if (query.isEmpty()) {
+            renderHome();
+        } else {
+            renderSearchResults(query);
+        }
+        content.revalidate();
+        content.repaint();
+    }
+
+    private void renderHome() {
+        addSectionTitle("Popular");
+        JPanel cards = new JPanel();
+        cards.setBackground(Color.WHITE);
+        cards.setLayout(new BoxLayout(cards, BoxLayout.X_AXIS));
+        for (Game game : searchService.recommendations(catalog.all(), 6)) {
+            cards.add(createGameCard(game));
+            cards.add(Box.createHorizontalStrut(14));
+        }
+        JScrollPane cardScroller = new JScrollPane(cards);
+        cardScroller.setPreferredSize(new Dimension(380, 250));
+        cardScroller.setMaximumSize(new Dimension(Integer.MAX_VALUE, 250));
+        cardScroller.setBorder(null);
+        cardScroller.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        cardScroller.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+        cardScroller.getViewport().setBackground(Color.WHITE);
+        content.add(cardScroller);
+        content.add(Box.createVerticalStrut(34));
+
+        addSectionTitle("Genre");
+        List<String> genres = catalog.genres();
+        JPanel genreGrid = new JPanel(new GridLayout(0, 2, 20, 24));
+        genreGrid.setBackground(Color.WHITE);
+        genreGrid.setBorder(BorderFactory.createEmptyBorder(6, 8, 4, 8));
+        for (String genre : genres) {
+            JButton button = new JButton(genre);
+            button.setFont(new Font(Font.SERIF, Font.PLAIN, 26));
+            button.setBackground(MAUVE);
+            button.setForeground(Color.BLACK);
+            button.setFocusPainted(false);
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Color.BLACK, 1, true),
+                    BorderFactory.createEmptyBorder(14, 8, 14, 8)));
+            button.addActionListener(event -> searchField.setText(genre));
+            genreGrid.add(button);
+        }
+        content.add(genreGrid);
+    }
+
+    private JPanel createGameCard(Game game) {
+        JPanel card = new GameCard(game);
+        card.setLayout(new BorderLayout());
+        card.setPreferredSize(new Dimension(168, 240));
+        card.setMinimumSize(new Dimension(168, 240));
+        card.setMaximumSize(new Dimension(168, 240));
+        card.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
+        JLabel genre = new JLabel(game.getGenre());
+        genre.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        genre.setForeground(Color.WHITE);
+        genre.setBorder(BorderFactory.createEmptyBorder(12, 12, 4, 12));
+        card.add(genre, BorderLayout.NORTH);
+        JPanel caption = new JPanel();
+        caption.setOpaque(false);
+        caption.setLayout(new BoxLayout(caption, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("<html><div style='width:135px'>" + escapeHtml(game.getTitle()) + "</div></html>");
+        title.setFont(new Font(Font.SERIF, Font.BOLD, 22));
+        title.setForeground(Color.WHITE);
+        JLabel subtitle = new JLabel(game.getReviewCount() + " reviews");
+        subtitle.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        subtitle.setForeground(Color.WHITE);
+        caption.add(title);
+        caption.add(Box.createVerticalStrut(5));
+        caption.add(subtitle);
+        caption.setBorder(BorderFactory.createEmptyBorder(8, 12, 0, 8));
+        card.add(caption, BorderLayout.SOUTH);
+        makeClickable(card, () -> showGame(game));
+        return card;
+    }
+
+    private void renderSearchResults(String query) {
+        addSectionTitle("Search Results");
+        List<Game> results = searchService.search(catalog.all(), query);
+        if (results.isEmpty()) {
+            JLabel empty = new JLabel("No games found for \"" + query + "\".");
+            empty.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+            empty.setForeground(new Color(95, 88, 98));
+            empty.setBorder(BorderFactory.createEmptyBorder(16, 2, 0, 0));
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            content.add(empty);
+            return;
+        }
+
+        JPanel resultList = new RoundedPanel(16, SEARCH_BACKGROUND);
+        resultList.setLayout(new BoxLayout(resultList, BoxLayout.Y_AXIS));
+        resultList.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
+        for (Game game : results) {
+            JPanel row = new JPanel(new BorderLayout(12, 0));
+            row.setOpaque(false);
+            JLabel badge = new CircleBadge(game.getTitle().substring(0, 1).toUpperCase(), cardColor(game));
+            badge.setPreferredSize(new Dimension(48, 48));
+            JPanel text = new JPanel();
+            text.setOpaque(false);
+            text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+            JLabel title = new JLabel(game.getTitle());
+            title.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+            JLabel description = new JLabel("<html><div style='width:265px'>" + escapeHtml(game.getDescription()) + "</div></html>");
+            description.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+            description.setForeground(new Color(75, 70, 78));
+            text.add(title);
+            text.add(Box.createVerticalStrut(2));
+            text.add(description);
+            row.add(badge, BorderLayout.WEST);
+            row.add(text, BorderLayout.CENTER);
+            row.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+            makeClickable(row, () -> showGame(game));
+            resultList.add(row);
+        }
+        resultList.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(resultList);
+    }
+
+    private void addSectionTitle(String text) {
+        JLabel heading = new JLabel(text);
+        heading.setFont(SERIF.deriveFont(46f));
+        heading.setForeground(Color.BLACK);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        content.add(heading);
+    }
+
+    private void showGame(Game game) {
+        StringBuilder details = new StringBuilder(game.displayDetails()).append("\n\n--- Reviews ---");
+        List<Review> reviews = game.getReviewsByVotes();
+        if (reviews.isEmpty()) details.append("\nNo reviews yet.");
+        for (Review review : reviews) details.append("\n\n").append(review);
+        javax.swing.JOptionPane.showMessageDialog(this, details.toString(), game.getTitle(),
+                javax.swing.JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void makeClickable(Component component, Runnable action) {
+        component.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        component.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent event) { action.run(); }
+        });
+        if (component instanceof java.awt.Container) {
+            for (Component child : ((java.awt.Container) component).getComponents()) {
+                makeClickable(child, action);
+            }
+        }
+    }
+
+    private static Color cardColor(Game game) {
+        Color[] colors = {
+            new Color(30, 92, 102), new Color(48, 42, 99), new Color(40, 106, 90),
+            new Color(132, 66, 66), new Color(57, 78, 123), new Color(105, 71, 116)
+        };
+        return colors[Math.floorMod(game.getTitle().hashCode(), colors.length)];
+    }
+
+    private static String escapeHtml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    private static final class PlaceholderTextField extends JTextField {
+        private final String placeholder;
+
+        private PlaceholderTextField(String placeholder) {
+            this.placeholder = placeholder;
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            if (getText().isEmpty() && !hasFocus()) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g.setColor(CORAL);
+                g.setFont(getFont());
+                g.drawString(placeholder, getInsets().left, getHeight() / 2 + g.getFontMetrics().getAscent() / 2 - 2);
+                g.dispose();
+            }
+        }
+    }
+
+    private static class RoundedPanel extends JPanel {
+        private final int radius;
+        private final Color fill;
+
+        private RoundedPanel(int radius, Color fill) {
+            this.radius = radius;
+            this.fill = fill;
+            setOpaque(false);
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(fill);
+            g.fillRoundRect(0, 0, getWidth(), getHeight(), radius, radius);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    private static final class GameCard extends JPanel {
+        private final Color base;
+
+        private GameCard(Game game) {
+            setOpaque(false);
+            base = cardColor(game);
+        }
+
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setPaint(new GradientPaint(0, 0, base.brighter(), 0, getHeight(), base.darker()));
+            g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+            g.setColor(new Color(255, 255, 255, 38));
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawOval(getWidth() / 3, 42, getWidth() / 2, getWidth() / 2);
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+
+    private static final class MenuIcon implements javax.swing.Icon {
+        @Override public int getIconWidth() { return 20; }
+        @Override public int getIconHeight() { return 20; }
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setColor(new Color(45, 42, 47));
+            g.setStroke(new BasicStroke(2));
+            for (int i = 0; i < 3; i++) g.drawLine(x + 2, y + 5 + i * 5, x + 18, y + 5 + i * 5);
+            g.dispose();
+        }
+    }
+
+    private static final class SearchIcon implements javax.swing.Icon {
+        private final Color color;
+        private SearchIcon(Color color) { this.color = color; }
+        @Override public int getIconWidth() { return 20; }
+        @Override public int getIconHeight() { return 20; }
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(color);
+            g.setStroke(new BasicStroke(2));
+            g.drawOval(x + 3, y + 3, 10, 10);
+            g.drawLine(x + 12, y + 12, x + 18, y + 18);
+            g.dispose();
+        }
+    }
+
+    private static final class AvatarIcon implements javax.swing.Icon {
+        @Override public int getIconWidth() { return 32; }
+        @Override public int getIconHeight() { return 32; }
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(new Color(55, 142, 194));
+            g.fillOval(x, y, 30, 30);
+            g.setColor(new Color(95, 187, 91));
+            g.fillArc(x + 2, y + 3, 26, 24, 35, 115);
+            g.fillArc(x + 4, y + 12, 24, 15, 195, 115);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(1.2f));
+            g.drawOval(x + 1, y + 1, 28, 28);
+            g.drawLine(x + 5, y + 15, x + 25, y + 15);
+            g.drawArc(x + 9, y + 3, 12, 24, 90, 180);
+            g.drawArc(x + 9, y + 3, 12, 24, 270, 180);
+            g.dispose();
+        }
+    }
+
+    private static final class LightningIcon implements javax.swing.Icon {
+        private final Color color;
+        private LightningIcon(Color color) { this.color = color; }
+        @Override public int getIconWidth() { return 23; }
+        @Override public int getIconHeight() { return 32; }
+        @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(color);
+            g.setStroke(new BasicStroke(1.4f));
+            int[] xs = {x + 14, x + 5, x + 11, x + 7, x + 19, x + 12, x + 14};
+            int[] ys = {y + 1, y + 16, y + 16, y + 30, y + 12, y + 12, y + 1};
+            g.drawPolyline(xs, ys, xs.length);
+            g.dispose();
+        }
+    }
+
+    private static final class CircleBadge extends JLabel {
+        private final Color fill;
+        private CircleBadge(String text, Color fill) {
+            super(text, SwingConstants.CENTER);
+            this.fill = fill;
+            setForeground(Color.WHITE);
+            setFont(new Font(Font.SERIF, Font.BOLD, 20));
+            setPreferredSize(new Dimension(48, 48));
+            setMinimumSize(new Dimension(48, 48));
+            setOpaque(false);
+        }
+        @Override protected void paintComponent(Graphics graphics) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(fill);
+            g.fillOval(0, 0, getWidth(), getHeight());
+            g.dispose();
+            super.paintComponent(graphics);
+        }
+    }
+}

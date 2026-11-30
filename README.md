@@ -2,15 +2,24 @@
 
 ## Run the app
 
-The app is a Java console application. Requirements: JDK 21+ and Git.
+The app is a Java Swing application with a console mode. Requirements: JDK 21+ and Git.
 
 ## Run from Command Prompt (cmd.exe)
 
+```powershell
 cd "C:\Users\pchmu\Documents\Code\game-review-app"
 
 javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
 
 java -cp out lootbox.Main
+```
+
+The graphical landing screen includes a live game search. Use `--console` to start the
+original text interface instead:
+
+```powershell
+java -cp out lootbox.Main --console
+```
 
 ### Run via JAR
 
@@ -18,6 +27,12 @@ java -cp out lootbox.Main
 # From the repo root
 jar cfe LootBox.jar lootbox.Main -C out .
 java -jar LootBox.jar
+```
+
+Pass `--console` after the JAR name to use the text interface:
+
+```powershell
+java -jar LootBox.jar --console
 ```
 
 ### Running from an IDE
@@ -29,7 +44,8 @@ package to `lootbox`. The entry point is `lootbox.Main` with `main(String[] args
 
 ```
 src/main/java/lootbox/
-    Main.java       — Console UI (search, browse, register/login, reviews, voting, lists, admin)
+    Main.java       — Application entry point and console UI
+    LootBoxUI.java  — Swing landing page, genre browsing, and live game search
     User.java       — User model with email, admin flag, and saved-game lists
     UserList.java   — A named list of games (e.g. "Favorites")
     Game.java       — Game model with title, description, genre, developer, release date
