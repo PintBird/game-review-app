@@ -14,8 +14,10 @@ javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
 java -cp out lootbox.Main
 ```
 
-The graphical landing screen includes a live game search. Use `--console` to start the
-original text interface instead:
+The graphical landing screen includes a live game search. Select a game to open its detail
+page, view reviews, and submit a review. Game-page cover art is a placeholder, and reviews
+submitted from the Swing UI are kept in memory for the current run. Use `--console` to start
+the original text interface instead:
 
 ```powershell
 java -cp out lootbox.Main --console

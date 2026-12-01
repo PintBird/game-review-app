@@ -19,6 +19,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -26,6 +27,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 import javax.swing.ScrollPaneConstants;
@@ -43,6 +45,8 @@ final class LootBoxUI extends JFrame {
     private final GameSearchService searchService;
     private final PlaceholderTextField searchField = new PlaceholderTextField("Search Video Game");
     private final JPanel content = new JPanel();
+    private int nextReviewId = 1000;
+    private int nextGuestId = 1000;
 
     LootBoxUI(GameCatalog catalog, GameSearchService searchService) {
         super("LootBox");
@@ -101,6 +105,14 @@ final class LootBoxUI extends JFrame {
         title.setFont(new Font(Font.SERIF, Font.PLAIN, 36));
         title.setForeground(CORAL);
         title.setIconTextGap(5);
+        title.setToolTipText("Return to the landing page");
+        title.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        title.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent event) {
+                searchField.setText("");
+                renderContent();
+            }
+        });
         topBar.add(title, BorderLayout.CENTER);
 
         JButton avatar = new JButton(new AvatarIcon());
@@ -177,6 +189,7 @@ final class LootBoxUI extends JFrame {
         JScrollPane cardScroller = new JScrollPane(cards);
         cardScroller.setPreferredSize(new Dimension(380, 250));
         cardScroller.setMaximumSize(new Dimension(Integer.MAX_VALUE, 250));
+        cardScroller.setAlignmentX(Component.LEFT_ALIGNMENT);
         cardScroller.setBorder(null);
         cardScroller.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         cardScroller.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
@@ -189,6 +202,7 @@ final class LootBoxUI extends JFrame {
         JPanel genreGrid = new JPanel(new GridLayout(0, 2, 20, 24));
         genreGrid.setBackground(Color.WHITE);
         genreGrid.setBorder(BorderFactory.createEmptyBorder(6, 8, 4, 8));
+        genreGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
         for (String genre : genres) {
             JButton button = new JButton(genre);
             button.setFont(new Font(Font.SERIF, Font.PLAIN, 26));
@@ -281,17 +295,209 @@ final class LootBoxUI extends JFrame {
         heading.setFont(SERIF.deriveFont(46f));
         heading.setForeground(Color.BLACK);
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heading.setHorizontalAlignment(SwingConstants.LEFT);
         heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        heading.setMaximumSize(new Dimension(Integer.MAX_VALUE, heading.getPreferredSize().height));
         content.add(heading);
     }
 
     private void showGame(Game game) {
-        StringBuilder details = new StringBuilder(game.displayDetails()).append("\n\n--- Reviews ---");
+        searchField.setText("");
+        renderGamePage(game);
+    }
+
+    private void renderGamePage(Game game) {
+        content.removeAll();
+
+        JButton backButton = new JButton("\u2190  Back to landing page");
+        backButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        backButton.setForeground(CORAL);
+        backButton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        backButton.setBorderPainted(false);
+        backButton.setContentAreaFilled(false);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(event -> {
+            searchField.setText("");
+            renderContent();
+        });
+        content.add(backButton);
+        content.add(Box.createVerticalStrut(12));
+
+        int summaryWidth = Math.max(280, getWidth() - 74);
+        int coverWidth = Math.min(150, Math.max(110, (int) (summaryWidth * 0.4)));
+        int coverHeight = coverWidth * 3 / 2;
+        int infoWidth = summaryWidth - coverWidth - 12;
+
+        JPanel gameSummary = new JPanel(new BorderLayout(12, 0));
+        gameSummary.setBackground(Color.WHITE);
+        gameSummary.setPreferredSize(new Dimension(summaryWidth, coverHeight));
+        gameSummary.setMaximumSize(new Dimension(Integer.MAX_VALUE, coverHeight));
+        gameSummary.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel cover = new GameCard(game);
+        cover.setLayout(new BorderLayout());
+        cover.setPreferredSize(new Dimension(coverWidth, coverHeight));
+        cover.setMinimumSize(new Dimension(coverWidth, coverHeight));
+        cover.setMaximumSize(new Dimension(coverWidth, coverHeight));
+        JLabel coverPlaceholder = new JLabel("GAME COVER", SwingConstants.CENTER);
+        coverPlaceholder.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        coverPlaceholder.setForeground(new Color(255, 255, 255, 210));
+        cover.add(coverPlaceholder, BorderLayout.CENTER);
+        gameSummary.add(cover, BorderLayout.WEST);
+
+        JPanel gameInfo = new JPanel();
+        gameInfo.setBackground(Color.WHITE);
+        gameInfo.setLayout(new BoxLayout(gameInfo, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("<html><div style='width:" + (infoWidth - 10) + "px'>"
+                + escapeHtml(game.getTitle()) + "</div></html>");
+        title.setFont(SERIF.deriveFont(34f));
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        gameInfo.add(title);
+
+        JLabel metadata = new JLabel("<html><div style='width:" + (infoWidth - 10) + "px'>"
+                + escapeHtml(game.getGenre()) + " \u2022 " + escapeHtml(game.getDeveloper())
+                + "<br>Released " + game.getReleaseDate() + "</div></html>");
+        metadata.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        metadata.setForeground(new Color(90, 82, 91));
+        metadata.setAlignmentX(Component.LEFT_ALIGNMENT);
+        gameInfo.add(metadata);
+        gameInfo.add(Box.createVerticalStrut(8));
+
+        RoundedPanel descriptionPanel = new RoundedPanel(4, new Color(249, 183, 184));
+        descriptionPanel.setLayout(new BorderLayout());
+        descriptionPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JLabel description = new JLabel("<html><div style='width:" + (infoWidth - 32) + "px'>"
+                + escapeHtml(game.getDescription()) + "</div></html>");
+        description.setFont(new Font(Font.SERIF, Font.PLAIN, 13));
+        descriptionPanel.add(description, BorderLayout.CENTER);
+        descriptionPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        gameInfo.add(descriptionPanel);
+        gameSummary.add(gameInfo, BorderLayout.CENTER);
+        content.add(gameSummary);
+        content.add(Box.createVerticalStrut(16));
+
+        addSectionTitle("User Reviews");
+        JLabel rating = new JLabel(game.getReviewCount() == 0
+                ? "No rating yet"
+                : String.format("%.1f / 5  \u2022  %d reviews",
+                        game.getOverallRating(), game.getReviewCount()));
+        rating.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        rating.setForeground(new Color(90, 82, 91));
+        rating.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(rating);
+        content.add(Box.createVerticalStrut(10));
+
         List<Review> reviews = game.getReviewsByVotes();
-        if (reviews.isEmpty()) details.append("\nNo reviews yet.");
-        for (Review review : reviews) details.append("\n\n").append(review);
-        javax.swing.JOptionPane.showMessageDialog(this, details.toString(), game.getTitle(),
-                javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        if (reviews.isEmpty()) {
+            JPanel emptyReviews = new RoundedPanel(16, SEARCH_BACKGROUND);
+            emptyReviews.setLayout(new BorderLayout());
+            emptyReviews.setBorder(BorderFactory.createEmptyBorder(18, 16, 18, 16));
+            JLabel emptyMessage = new JLabel("<html><b>No reviews yet</b><br>"
+                    + "Be the first to share what you think about " + escapeHtml(game.getTitle()) + ".</html>");
+            emptyMessage.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+            emptyReviews.add(emptyMessage, BorderLayout.CENTER);
+            emptyReviews.setAlignmentX(Component.LEFT_ALIGNMENT);
+            content.add(emptyReviews);
+        } else {
+            for (Review review : reviews) {
+                content.add(createReviewCard(review));
+                content.add(Box.createVerticalStrut(10));
+            }
+        }
+
+        content.add(Box.createVerticalStrut(10));
+        JButton leaveReview = new JButton("Leave a Review");
+        leaveReview.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        leaveReview.setForeground(Color.WHITE);
+        leaveReview.setBackground(CORAL);
+        leaveReview.setFocusPainted(false);
+        leaveReview.setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
+        leaveReview.setAlignmentX(Component.LEFT_ALIGNMENT);
+        leaveReview.addActionListener(event -> openReviewForm(game));
+        content.add(leaveReview);
+
+        content.revalidate();
+        content.repaint();
+        content.scrollRectToVisible(new java.awt.Rectangle(0, 0, 1, 1));
+    }
+
+    private JPanel createReviewCard(Review review) {
+        JPanel card = new RoundedPanel(16, SEARCH_BACKGROUND);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        JLabel author = new JLabel(review.getAuthor().getUsername() + "  \u2022  "
+                + review.getScore() + " / 5");
+        author.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        author.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(author);
+
+        JLabel disclosure = new JLabel(review.getDisclosure().getLabel());
+        disclosure.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        disclosure.setForeground(new Color(95, 88, 98));
+        disclosure.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(Box.createVerticalStrut(4));
+        card.add(disclosure);
+
+        JTextArea text = new JTextArea(review.getText());
+        text.setEditable(false);
+        text.setFocusable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setColumns(28);
+        text.setOpaque(false);
+        text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        text.setAlignmentX(Component.LEFT_ALIGNMENT);
+        text.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        card.add(Box.createVerticalStrut(8));
+        card.add(text);
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
+        return card;
+    }
+
+    private void openReviewForm(Game game) {
+        JTextField nameField = new JTextField();
+        JComboBox<Integer> scoreField = new JComboBox<>(new Integer[] {5, 4, 3, 2, 1});
+        JComboBox<Review.Disclosure> disclosureField =
+                new JComboBox<>(Review.Disclosure.values());
+        JTextArea reviewField = new JTextArea(5, 24);
+        reviewField.setLineWrap(true);
+        reviewField.setWrapStyleWord(true);
+
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        form.add(new JLabel("Your name"));
+        form.add(nameField);
+        form.add(Box.createVerticalStrut(8));
+        form.add(new JLabel("Rating"));
+        form.add(scoreField);
+        form.add(Box.createVerticalStrut(8));
+        form.add(new JLabel("How did you get this game?"));
+        form.add(disclosureField);
+        form.add(Box.createVerticalStrut(8));
+        form.add(new JLabel("Your review"));
+        form.add(new JScrollPane(reviewField));
+
+        int result = javax.swing.JOptionPane.showConfirmDialog(this, form,
+                "Review " + game.getTitle(), javax.swing.JOptionPane.OK_CANCEL_OPTION,
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
+        if (result != javax.swing.JOptionPane.OK_OPTION) return;
+
+        String username = nameField.getText().trim();
+        String reviewText = reviewField.getText().trim();
+        if (username.isEmpty() || reviewText.isEmpty()) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Please enter your name and review.", "Missing information",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        User reviewer = new User(nextGuestId++, username, "", "", false);
+        Review review = new Review(nextReviewId++, reviewer, game, reviewText,
+                (Integer) scoreField.getSelectedItem(),
+                (Review.Disclosure) disclosureField.getSelectedItem());
+        review.publishReview();
+        renderGamePage(game);
     }
 
     private void makeClickable(Component component, Runnable action) {
