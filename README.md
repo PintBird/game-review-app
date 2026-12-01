@@ -8,7 +8,9 @@ The app is a Java Swing application with a console mode. Requirements: JDK 21+ a
 
 ```powershell
 cd "C:\Users\pchmu\Documents\Code\game-review-app"
+
 javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
+
 java -cp out lootbox.Main
 ```
 
