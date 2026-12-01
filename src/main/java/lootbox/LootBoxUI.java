@@ -281,6 +281,7 @@ final class LootBoxUI extends JFrame {
         heading.setFont(SERIF.deriveFont(46f));
         heading.setForeground(Color.BLACK);
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        heading.setHorizontalAlignment(SwingConstants.LEFT);
         heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
         content.add(heading);
     }
