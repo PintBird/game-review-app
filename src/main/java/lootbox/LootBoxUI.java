@@ -101,6 +101,14 @@ final class LootBoxUI extends JFrame {
         title.setFont(new Font(Font.SERIF, Font.PLAIN, 36));
         title.setForeground(CORAL);
         title.setIconTextGap(5);
+        title.setToolTipText("Return to the landing page");
+        title.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        title.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent event) {
+                searchField.setText("");
+                renderContent();
+            }
+        });
         topBar.add(title, BorderLayout.CENTER);
 
         JButton avatar = new JButton(new AvatarIcon());
@@ -177,6 +185,7 @@ final class LootBoxUI extends JFrame {
         JScrollPane cardScroller = new JScrollPane(cards);
         cardScroller.setPreferredSize(new Dimension(380, 250));
         cardScroller.setMaximumSize(new Dimension(Integer.MAX_VALUE, 250));
+        cardScroller.setAlignmentX(Component.LEFT_ALIGNMENT);
         cardScroller.setBorder(null);
         cardScroller.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         cardScroller.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
@@ -189,6 +198,7 @@ final class LootBoxUI extends JFrame {
         JPanel genreGrid = new JPanel(new GridLayout(0, 2, 20, 24));
         genreGrid.setBackground(Color.WHITE);
         genreGrid.setBorder(BorderFactory.createEmptyBorder(6, 8, 4, 8));
+        genreGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
         for (String genre : genres) {
             JButton button = new JButton(genre);
             button.setFont(new Font(Font.SERIF, Font.PLAIN, 26));
@@ -283,6 +293,7 @@ final class LootBoxUI extends JFrame {
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
         heading.setHorizontalAlignment(SwingConstants.LEFT);
         heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        heading.setMaximumSize(new Dimension(Integer.MAX_VALUE, heading.getPreferredSize().height));
         content.add(heading);
     }
 
