@@ -6,6 +6,8 @@
 
 # Local user accounts (contains plain-text passwords)
 users.txt
+.env
+.env.local
 
 # BlueJ files
 *.ctxt
