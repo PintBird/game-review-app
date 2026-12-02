@@ -11,6 +11,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
@@ -27,6 +28,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.JScrollBar;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
@@ -34,12 +36,14 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 final class LootBoxUI extends JFrame {
     private static final Color CORAL = new Color(255, 91, 98);
     private static final Color SEARCH_BACKGROUND = new Color(241, 234, 243);
     private static final Color MAUVE = new Color(177, 154, 154);
     private static final Font SERIF = new Font(Font.SERIF, Font.PLAIN, 30);
+    private static final int SCROLLBAR_WIDTH = 12;
 
     private final GameCatalog catalog;
     private final GameSearchService searchService;
@@ -67,7 +71,11 @@ final class LootBoxUI extends JFrame {
         JScrollPane scrollPane = new JScrollPane(content);
         scrollPane.setBorder(null);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(18);
+        JScrollBar verticalScrollBar = scrollPane.getVerticalScrollBar();
+        verticalScrollBar.setUI(new RoundedScrollBarUI());
+        verticalScrollBar.setOpaque(false);
+        verticalScrollBar.setPreferredSize(new Dimension(SCROLLBAR_WIDTH, 0));
+        verticalScrollBar.setUnitIncrement(18);
         add(scrollPane, BorderLayout.CENTER);
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
@@ -86,7 +94,7 @@ final class LootBoxUI extends JFrame {
         JPanel header = new JPanel();
         header.setBackground(Color.WHITE);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-        header.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+        header.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, SCROLLBAR_WIDTH));
 
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setBackground(Color.WHITE);
@@ -261,30 +269,41 @@ final class LootBoxUI extends JFrame {
             return;
         }
 
-        JPanel resultList = new RoundedPanel(16, SEARCH_BACKGROUND);
+        JPanel resultList = new JPanel();
+        resultList.setOpaque(false);
         resultList.setLayout(new BoxLayout(resultList, BoxLayout.Y_AXIS));
-        resultList.setBorder(BorderFactory.createEmptyBorder(5, 8, 5, 8));
-        for (Game game : results) {
-            JPanel row = new JPanel(new BorderLayout(12, 0));
-            row.setOpaque(false);
+        for (int i = 0; i < results.size(); i++) {
+            Game game = results.get(i);
+            JPanel row = new RoundedPanel(16, SEARCH_BACKGROUND);
+            row.setLayout(new BorderLayout(4, 0));
             JLabel badge = new CircleBadge(game.getTitle().substring(0, 1).toUpperCase(), cardColor(game));
-            badge.setPreferredSize(new Dimension(48, 48));
+            badge.setPreferredSize(new Dimension(144, 144));
+            badge.setMinimumSize(new Dimension(144, 144));
             JPanel text = new JPanel();
             text.setOpaque(false);
             text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
-            JLabel title = new JLabel(game.getTitle());
+            JLabel title = new JLabel("<html><div style='width:205px'>"
+                    + escapeHtml(game.getTitle()) + "</div></html>");
             title.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
-            JLabel description = new JLabel("<html><div style='width:265px'>" + escapeHtml(game.getDescription()) + "</div></html>");
+            JLabel description = new JLabel("<html><div style='width:205px'>"
+                    + escapeHtml(game.getDescription()) + "</div></html>");
             description.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
             description.setForeground(new Color(75, 70, 78));
+            text.add(Box.createVerticalGlue());
             text.add(title);
             text.add(Box.createVerticalStrut(2));
             text.add(description);
+            text.add(Box.createVerticalGlue());
             row.add(badge, BorderLayout.WEST);
             row.add(text, BorderLayout.CENTER);
-            row.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+            row.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+            row.setAlignmentX(Component.LEFT_ALIGNMENT);
             makeClickable(row, () -> showGame(game));
             resultList.add(row);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+            if (i < results.size() - 1) {
+                resultList.add(Box.createVerticalStrut(10));
+            }
         }
         resultList.setAlignmentX(Component.LEFT_ALIGNMENT);
         content.add(resultList);
@@ -565,6 +584,49 @@ final class LootBoxUI extends JFrame {
         }
     }
 
+    private static final class RoundedScrollBarUI extends BasicScrollBarUI {
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return createInvisibleButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return createInvisibleButton();
+        }
+
+        @Override
+        protected void paintTrack(Graphics graphics, javax.swing.JComponent component,
+                Rectangle trackBounds) {
+        }
+
+        @Override
+        protected void paintThumb(Graphics graphics, javax.swing.JComponent component,
+                Rectangle thumbBounds) {
+            if (thumbBounds.isEmpty()) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(CORAL);
+            int inset = 3;
+            int width = Math.max(1, thumbBounds.width - inset * 2);
+            int height = Math.max(1, thumbBounds.height - inset * 2);
+            g.fillRoundRect(thumbBounds.x + inset, thumbBounds.y + inset,
+                    width, height, Math.min(width, height), Math.min(width, height));
+            g.dispose();
+        }
+
+        private JButton createInvisibleButton() {
+            JButton button = new JButton();
+            button.setOpaque(false);
+            button.setContentAreaFilled(false);
+            button.setBorderPainted(false);
+            button.setPreferredSize(new Dimension(0, 0));
+            button.setMinimumSize(new Dimension(0, 0));
+            button.setMaximumSize(new Dimension(0, 0));
+            return button;
+        }
+    }
+
     private static final class GameCard extends JPanel {
         private final Color base;
 
@@ -658,7 +720,7 @@ final class LootBoxUI extends JFrame {
             super(text, SwingConstants.CENTER);
             this.fill = fill;
             setForeground(Color.WHITE);
-            setFont(new Font(Font.SERIF, Font.BOLD, 20));
+            setFont(new Font(Font.SERIF, Font.BOLD, 48));
             setPreferredSize(new Dimension(48, 48));
             setMinimumSize(new Dimension(48, 48));
             setOpaque(false);
@@ -667,7 +729,10 @@ final class LootBoxUI extends JFrame {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(fill);
-            g.fillOval(0, 0, getWidth(), getHeight());
+            int diameter = Math.min(getWidth(), getHeight());
+            int x = (getWidth() - diameter) / 2;
+            int y = (getHeight() - diameter) / 2;
+            g.fillOval(x, y, diameter, diameter);
             g.dispose();
             super.paintComponent(graphics);
         }
