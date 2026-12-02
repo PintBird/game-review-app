@@ -11,6 +11,7 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
@@ -57,6 +58,9 @@ final class LootBoxUI extends JFrame {
     private Screen screen = Screen.HOME;
     private Game currentGame;
     private boolean reviewLoginPending;
+    private Review pendingVoteReview;
+    private int pendingVoteValue;
+    private String gameNotice;
     private String loginError;
     private String registrationMessage;
     private String registrationError;
@@ -129,6 +133,9 @@ final class LootBoxUI extends JFrame {
             @Override public void mouseClicked(java.awt.event.MouseEvent event) {
                 screen = Screen.HOME;
                 currentGame = null;
+                pendingVoteReview = null;
+                pendingVoteValue = 0;
+                reviewLoginPending = false;
                 searchField.setText("");
                 renderContent();
             }
@@ -178,6 +185,8 @@ final class LootBoxUI extends JFrame {
             JMenuItem login = new JMenuItem("Log in");
             login.addActionListener(event -> {
                 reviewLoginPending = false;
+                pendingVoteReview = null;
+                pendingVoteValue = 0;
                 loginError = null;
                 screen = Screen.LOGIN;
                 renderContent();
@@ -186,6 +195,8 @@ final class LootBoxUI extends JFrame {
             JMenuItem register = new JMenuItem("Create account");
             register.addActionListener(event -> {
                 reviewLoginPending = false;
+                pendingVoteReview = null;
+                pendingVoteValue = 0;
                 registrationError = null;
                 registrationMessage = null;
                 screen = Screen.REGISTER;
@@ -201,6 +212,8 @@ final class LootBoxUI extends JFrame {
                 accounts.logout();
                 loginError = null;
                 reviewLoginPending = false;
+                pendingVoteReview = null;
+                pendingVoteValue = 0;
                 screen = Screen.HOME;
                 currentGame = null;
                 renderContent();
@@ -400,6 +413,7 @@ final class LootBoxUI extends JFrame {
 
     private void showGame(Game game) {
         currentGame = game;
+        gameNotice = null;
         screen = Screen.GAME;
         renderContent();
     }
@@ -477,6 +491,14 @@ final class LootBoxUI extends JFrame {
         content.add(Box.createVerticalStrut(16));
 
         addSectionTitle("User Reviews");
+        if (gameNotice != null) {
+            JLabel notice = new JLabel(gameNotice);
+            notice.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+            notice.setForeground(new Color(90, 82, 91));
+            notice.setAlignmentX(Component.LEFT_ALIGNMENT);
+            content.add(notice);
+            content.add(Box.createVerticalStrut(6));
+        }
         JLabel rating = new JLabel(game.getReviewCount() == 0
                 ? "No rating yet"
                 : String.format("%.1f / 5  \u2022  %d reviews",
@@ -517,11 +539,15 @@ final class LootBoxUI extends JFrame {
         leaveReview.addActionListener(event -> {
             currentGame = game;
             if (accounts.getCurrentUser() == null) {
+                pendingVoteReview = null;
+                pendingVoteValue = 0;
                 reviewLoginPending = true;
                 loginError = null;
+                gameNotice = null;
                 screen = Screen.LOGIN;
             } else {
                 reviewLoginPending = false;
+                gameNotice = null;
                 screen = Screen.REVIEW;
             }
             renderContent();
@@ -541,14 +567,32 @@ final class LootBoxUI extends JFrame {
                 + review.getScore() + " / 5");
         author.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
         author.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.add(author);
+        JPanel header = new JPanel(new BorderLayout(8, 0));
+        header.setOpaque(false);
+        header.add(author, BorderLayout.WEST);
+
+        User currentUser = accounts.getCurrentUser();
+        int currentVote = review.getVoteValue(currentUser);
+        JPanel voteControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 1, 0));
+        voteControls.setOpaque(false);
+        JButton upvote = createVoteButton(true, currentVote == 1, "Upvote this review");
+        JLabel voteCount = new JLabel(Integer.toString(review.getVoteCount()));
+        voteCount.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        voteCount.setForeground(new Color(75, 70, 78));
+        JButton downvote = createVoteButton(false, currentVote == -1, "Downvote this review");
+        upvote.addActionListener(event -> voteOnReview(review, 1));
+        downvote.addActionListener(event -> voteOnReview(review, -1));
+        voteControls.add(upvote);
+        voteControls.add(voteCount);
+        voteControls.add(downvote);
+        header.add(voteControls, BorderLayout.CENTER);
+        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(header);
 
         JLabel disclosure = new JLabel(review.getDisclosure().getLabel());
         disclosure.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         disclosure.setForeground(new Color(95, 88, 98));
         disclosure.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.add(Box.createVerticalStrut(4));
-        card.add(disclosure);
 
         int textWidth = Math.max(220, getWidth() - 150);
         int reviewRows = countWrappedLines(review.getText(),
@@ -561,21 +605,70 @@ final class LootBoxUI extends JFrame {
         text.setColumns(28);
         text.setOpaque(false);
         text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        text.setMargin(new Insets(0, 0, 0, 0));
         text.setAlignmentX(Component.LEFT_ALIGNMENT);
         text.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
-        card.add(Box.createVerticalStrut(8));
-        card.add(text);
+
+        JPanel reviewBody = new JPanel();
+        reviewBody.setOpaque(false);
+        reviewBody.setLayout(new BoxLayout(reviewBody, BoxLayout.Y_AXIS));
+        reviewBody.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        reviewBody.setAlignmentX(Component.LEFT_ALIGNMENT);
+        reviewBody.add(disclosure);
+        reviewBody.add(Box.createVerticalStrut(8));
+        reviewBody.add(text);
+        card.add(Box.createVerticalStrut(4));
+        card.add(reviewBody);
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
         return card;
     }
 
+    private JButton createVoteButton(boolean up, boolean active, String accessibleName) {
+        JButton button = new JButton(new VoteArrowIcon(up, active ? CORAL : new Color(125, 116, 128)));
+        button.setToolTipText(accessibleName);
+        button.getAccessibleContext().setAccessibleName(accessibleName);
+        button.setBorder(BorderFactory.createEmptyBorder(3, 1, 3, 1));
+        button.setContentAreaFilled(active);
+        button.setBackground(new Color(255, 224, 225));
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        return button;
+    }
+
+    private void voteOnReview(Review review, int value) {
+        User voter = accounts.getCurrentUser();
+        if (voter == null) {
+            pendingVoteReview = review;
+            pendingVoteValue = value;
+            currentGame = review.getGame();
+            reviewLoginPending = false;
+            loginError = null;
+            screen = Screen.LOGIN;
+            renderContent();
+            return;
+        }
+        applyVote(review, voter, value);
+        currentGame = review.getGame();
+        screen = Screen.GAME;
+        renderContent();
+    }
+
+    private void applyVote(Review review, User voter, int value) {
+        boolean accepted = value > 0 ? review.upvote(voter) : review.downvote(voter);
+        gameNotice = accepted ? "Your vote has been recorded."
+                : "You cannot vote on your own review.";
+    }
+
     private void renderLoginPage() {
         addSectionTitle("Log In");
         JPanel form = createAuthPanel();
-        JLabel intro = new JLabel(currentGame == null
-                ? "Log in to your LootBox account."
-                : "Log in to write a review for " + currentGame.getTitle() + ".");
+        String loginPrompt = pendingVoteReview != null
+                ? "Log in to vote on " + pendingVoteReview.getAuthor().getUsername()
+                        + "'s review of " + currentGame.getTitle() + "."
+                : currentGame == null ? "Log in to your LootBox account."
+                : "Log in to write a review for " + currentGame.getTitle() + ".";
+        JLabel intro = new JLabel(loginPrompt);
         intro.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
         intro.setForeground(new Color(90, 82, 91));
         form.add(intro);
@@ -597,9 +690,20 @@ final class LootBoxUI extends JFrame {
                 return;
             }
             loginError = null;
-            screen = reviewLoginPending && currentGame != null
-                    ? Screen.REVIEW : currentGame == null ? Screen.HOME : Screen.GAME;
-            reviewLoginPending = false;
+            if (pendingVoteReview != null) {
+                Review review = pendingVoteReview;
+                int voteValue = pendingVoteValue;
+                pendingVoteReview = null;
+                pendingVoteValue = 0;
+                reviewLoginPending = false;
+                applyVote(review, user, voteValue);
+                currentGame = review.getGame();
+                screen = Screen.GAME;
+            } else {
+                screen = reviewLoginPending && currentGame != null
+                        ? Screen.REVIEW : currentGame == null ? Screen.HOME : Screen.GAME;
+                reviewLoginPending = false;
+            }
             renderContent();
         });
         form.add(login);
@@ -619,6 +723,8 @@ final class LootBoxUI extends JFrame {
         back.addActionListener(event -> {
             loginError = null;
             reviewLoginPending = false;
+            pendingVoteReview = null;
+            pendingVoteValue = 0;
             screen = currentGame == null ? Screen.HOME : Screen.GAME;
             renderContent();
         });
@@ -743,6 +849,7 @@ final class LootBoxUI extends JFrame {
                     selectedRating[0], (Review.Disclosure) disclosureField.getSelectedItem());
             review.publishReview();
             reviewLoginPending = false;
+            gameNotice = null;
             screen = Screen.GAME;
             renderContent();
         });
@@ -1020,6 +1127,36 @@ final class LootBoxUI extends JFrame {
             g.setStroke(new BasicStroke(2));
             g.drawOval(x + 3, y + 3, 10, 10);
             g.drawLine(x + 12, y + 12, x + 18, y + 18);
+            g.dispose();
+        }
+    }
+
+    private static final class VoteArrowIcon implements javax.swing.Icon {
+        private final boolean up;
+        private final Color color;
+
+        private VoteArrowIcon(boolean up, Color color) {
+            this.up = up;
+            this.color = color;
+        }
+
+        @Override public int getIconWidth() { return 18; }
+        @Override public int getIconHeight() { return 16; }
+
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(color);
+            if (up) {
+                g.fillPolygon(new int[] {x + 1, x + 9, x + 17},
+                        new int[] {y + 7, y, y + 7}, 3);
+                g.fillRoundRect(x + 6, y + 6, 6, 10, 3, 3);
+            } else {
+                g.fillRoundRect(x + 6, y, 6, 10, 3, 3);
+                g.fillPolygon(new int[] {x + 1, x + 9, x + 17},
+                        new int[] {y + 8, y + 15, y + 8}, 3);
+            }
             g.dispose();
         }
     }

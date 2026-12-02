@@ -87,6 +87,18 @@ public class Review {
         return total;
     }
 
+    public int getVoteValue(User voter) {
+        if (voter == null) {
+            return 0;
+        }
+        for (Vote vote : votes) {
+            if (vote.getVoter() == voter) {
+                return vote.getValue();
+            }
+        }
+        return 0;
+    }
+
     public int getReviewId() { return reviewId; }
     public User getAuthor() { return author; }
     public Game getGame() { return game; }
