@@ -15,9 +15,10 @@ java -cp out lootbox.Main
 ```
 
 The graphical landing screen includes a live game search. Select a game to open its detail
-page, view reviews, and submit a review. Game-page cover art is a placeholder, and reviews
-submitted from the Swing UI are kept in memory for the current run. Use `--console` to start
-the original text interface instead:
+page. Writing a review requires signing in (or creating an account); the review form includes
+a five-star rating, disclosure selection, and written review. Reviews submitted from the
+Swing UI are kept in memory for the current run. Use `--console` to start the original text
+interface instead:
 
 ```powershell
 java -cp out lootbox.Main --console

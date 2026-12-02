@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FlowLayout;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -28,9 +29,11 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.JPasswordField;
 import javax.swing.JScrollBar;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
@@ -47,15 +50,22 @@ final class LootBoxUI extends JFrame {
 
     private final GameCatalog catalog;
     private final GameSearchService searchService;
+    private final AuthService accounts;
     private final PlaceholderTextField searchField = new PlaceholderTextField("Search Video Game");
     private final JPanel content = new JPanel();
     private int nextReviewId = 1000;
-    private int nextGuestId = 1000;
+    private Screen screen = Screen.HOME;
+    private Game currentGame;
+    private boolean reviewLoginPending;
+    private String loginError;
+    private String registrationMessage;
+    private String registrationError;
 
-    LootBoxUI(GameCatalog catalog, GameSearchService searchService) {
+    LootBoxUI(GameCatalog catalog, GameSearchService searchService, AuthService accounts) {
         super("LootBox");
         this.catalog = catalog;
         this.searchService = searchService;
+        this.accounts = accounts;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(380, 640));
@@ -117,6 +127,8 @@ final class LootBoxUI extends JFrame {
         title.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         title.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override public void mouseClicked(java.awt.event.MouseEvent event) {
+                screen = Screen.HOME;
+                currentGame = null;
                 searchField.setText("");
                 renderContent();
             }
@@ -128,6 +140,7 @@ final class LootBoxUI extends JFrame {
         avatar.setBorderPainted(false);
         avatar.setContentAreaFilled(false);
         avatar.setFocusPainted(false);
+        avatar.addActionListener(event -> showAccountMenu(avatar));
         topBar.add(avatar, BorderLayout.EAST);
         header.add(topBar);
 
@@ -158,6 +171,45 @@ final class LootBoxUI extends JFrame {
         return header;
     }
 
+    private void showAccountMenu(Component anchor) {
+        JPopupMenu menu = new JPopupMenu();
+        User user = accounts.getCurrentUser();
+        if (user == null) {
+            JMenuItem login = new JMenuItem("Log in");
+            login.addActionListener(event -> {
+                reviewLoginPending = false;
+                loginError = null;
+                screen = Screen.LOGIN;
+                renderContent();
+            });
+            menu.add(login);
+            JMenuItem register = new JMenuItem("Create account");
+            register.addActionListener(event -> {
+                reviewLoginPending = false;
+                registrationError = null;
+                registrationMessage = null;
+                screen = Screen.REGISTER;
+                renderContent();
+            });
+            menu.add(register);
+        } else {
+            JMenuItem username = new JMenuItem("Signed in as " + user.getUsername());
+            username.setEnabled(false);
+            menu.add(username);
+            JMenuItem logout = new JMenuItem("Log out");
+            logout.addActionListener(event -> {
+                accounts.logout();
+                loginError = null;
+                reviewLoginPending = false;
+                screen = Screen.HOME;
+                currentGame = null;
+                renderContent();
+            });
+            menu.add(logout);
+        }
+        menu.show(anchor, 0, anchor.getHeight());
+    }
+
     private void showMenu(Component anchor) {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem home = new JMenuItem("Popular games");
@@ -175,6 +227,32 @@ final class LootBoxUI extends JFrame {
 
     private void renderContent() {
         content.removeAll();
+        if (screen != Screen.HOME) {
+            switch (screen) {
+                case GAME:
+                    if (currentGame == null) {
+                        screen = Screen.HOME;
+                        renderHome();
+                    } else {
+                        renderGamePage(currentGame);
+                    }
+                    break;
+                case LOGIN:
+                    renderLoginPage();
+                    break;
+                case REGISTER:
+                    renderRegistrationPage();
+                    break;
+                case REVIEW:
+                    renderReviewSubmissionPage();
+                    break;
+                default:
+                    break;
+            }
+            content.revalidate();
+            content.repaint();
+            return;
+        }
         String query = searchField.getText().trim();
         if (query.isEmpty()) {
             renderHome();
@@ -321,8 +399,9 @@ final class LootBoxUI extends JFrame {
     }
 
     private void showGame(Game game) {
-        searchField.setText("");
-        renderGamePage(game);
+        currentGame = game;
+        screen = Screen.GAME;
+        renderContent();
     }
 
     private void renderGamePage(Game game) {
@@ -336,6 +415,8 @@ final class LootBoxUI extends JFrame {
         backButton.setContentAreaFilled(false);
         backButton.setFocusPainted(false);
         backButton.addActionListener(event -> {
+            screen = Screen.HOME;
+            currentGame = null;
             searchField.setText("");
             renderContent();
         });
@@ -432,7 +513,19 @@ final class LootBoxUI extends JFrame {
         leaveReview.setFocusPainted(false);
         leaveReview.setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
         leaveReview.setAlignmentX(Component.LEFT_ALIGNMENT);
-        leaveReview.addActionListener(event -> openReviewForm(game));
+        leaveReview.setText("Write a Review");
+        leaveReview.addActionListener(event -> {
+            currentGame = game;
+            if (accounts.getCurrentUser() == null) {
+                reviewLoginPending = true;
+                loginError = null;
+                screen = Screen.LOGIN;
+            } else {
+                reviewLoginPending = false;
+                screen = Screen.REVIEW;
+            }
+            renderContent();
+        });
         content.add(leaveReview);
 
         content.revalidate();
@@ -457,7 +550,10 @@ final class LootBoxUI extends JFrame {
         card.add(Box.createVerticalStrut(4));
         card.add(disclosure);
 
-        JTextArea text = new JTextArea(review.getText());
+        int textWidth = Math.max(220, getWidth() - 150);
+        int reviewRows = countWrappedLines(review.getText(),
+                getFontMetrics(new Font(Font.SANS_SERIF, Font.PLAIN, 14)), textWidth);
+        JTextArea text = new JTextArea(review.getText(), reviewRows, 28);
         text.setEditable(false);
         text.setFocusable(false);
         text.setLineWrap(true);
@@ -474,49 +570,301 @@ final class LootBoxUI extends JFrame {
         return card;
     }
 
-    private void openReviewForm(Game game) {
-        JTextField nameField = new JTextField();
-        JComboBox<Integer> scoreField = new JComboBox<>(new Integer[] {5, 4, 3, 2, 1});
-        JComboBox<Review.Disclosure> disclosureField =
-                new JComboBox<>(Review.Disclosure.values());
-        JTextArea reviewField = new JTextArea(5, 24);
-        reviewField.setLineWrap(true);
-        reviewField.setWrapStyleWord(true);
+    private void renderLoginPage() {
+        addSectionTitle("Log In");
+        JPanel form = createAuthPanel();
+        JLabel intro = new JLabel(currentGame == null
+                ? "Log in to your LootBox account."
+                : "Log in to write a review for " + currentGame.getTitle() + ".");
+        intro.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        intro.setForeground(new Color(90, 82, 91));
+        form.add(intro);
+        form.add(Box.createVerticalStrut(18));
 
-        JPanel form = new JPanel();
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        form.add(new JLabel("Your name"));
-        form.add(nameField);
-        form.add(Box.createVerticalStrut(8));
-        form.add(new JLabel("Rating"));
-        form.add(scoreField);
-        form.add(Box.createVerticalStrut(8));
-        form.add(new JLabel("How did you get this game?"));
-        form.add(disclosureField);
-        form.add(Box.createVerticalStrut(8));
-        form.add(new JLabel("Your review"));
-        form.add(new JScrollPane(reviewField));
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        addFormField(form, "Username", usernameField);
+        addFormField(form, "Password", passwordField);
+        JLabel error = createFormMessage(loginError, new Color(154, 65, 65));
+        form.add(error);
 
-        int result = javax.swing.JOptionPane.showConfirmDialog(this, form,
-                "Review " + game.getTitle(), javax.swing.JOptionPane.OK_CANCEL_OPTION,
-                javax.swing.JOptionPane.PLAIN_MESSAGE);
-        if (result != javax.swing.JOptionPane.OK_OPTION) return;
+        JButton login = createPrimaryButton("Log In");
+        login.addActionListener(event -> {
+            User user = accounts.login(usernameField.getText().trim(),
+                    new String(passwordField.getPassword()));
+            if (user == null) {
+                error.setText("Incorrect username or password.");
+                return;
+            }
+            loginError = null;
+            screen = reviewLoginPending && currentGame != null
+                    ? Screen.REVIEW : currentGame == null ? Screen.HOME : Screen.GAME;
+            reviewLoginPending = false;
+            renderContent();
+        });
+        form.add(login);
 
-        String username = nameField.getText().trim();
-        String reviewText = reviewField.getText().trim();
-        if (username.isEmpty() || reviewText.isEmpty()) {
-            javax.swing.JOptionPane.showMessageDialog(this,
-                    "Please enter your name and review.", "Missing information",
-                    javax.swing.JOptionPane.WARNING_MESSAGE);
+        JButton register = createTextButton("Create an account");
+        register.addActionListener(event -> {
+            loginError = null;
+            registrationError = null;
+            registrationMessage = null;
+            screen = Screen.REGISTER;
+            renderContent();
+        });
+        form.add(Box.createVerticalStrut(10));
+        form.add(register);
+
+        JButton back = createTextButton(currentGame == null ? "Back to games" : "Back to game");
+        back.addActionListener(event -> {
+            loginError = null;
+            reviewLoginPending = false;
+            screen = currentGame == null ? Screen.HOME : Screen.GAME;
+            renderContent();
+        });
+        form.add(back);
+        content.add(form);
+    }
+
+    private void renderRegistrationPage() {
+        addSectionTitle("Create Account");
+        JPanel form = createAuthPanel();
+        JTextField usernameField = new JTextField();
+        JTextField emailField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        addFormField(form, "Username", usernameField);
+        addFormField(form, "Email", emailField);
+        addFormField(form, "Password (at least 8 characters)", passwordField);
+        JLabel message = createFormMessage(
+                registrationError != null ? registrationError : registrationMessage,
+                registrationError != null ? new Color(154, 65, 65) : new Color(55, 120, 80));
+        form.add(message);
+
+        JButton createAccount = createPrimaryButton("Create Account");
+        createAccount.addActionListener(event -> {
+            String error = accounts.register(usernameField.getText().trim(),
+                    emailField.getText().trim(), new String(passwordField.getPassword()), false);
+            if (error != null) {
+                message.setForeground(new Color(154, 65, 65));
+                message.setText(error);
+                return;
+            }
+            registrationError = null;
+            registrationMessage = null;
+            loginError = "Account created. Log in to continue.";
+            screen = Screen.LOGIN;
+            renderContent();
+        });
+        form.add(createAccount);
+
+        JButton back = createTextButton("Back to log in");
+        back.addActionListener(event -> {
+            registrationError = null;
+            registrationMessage = null;
+            screen = Screen.LOGIN;
+            renderContent();
+        });
+        form.add(Box.createVerticalStrut(10));
+        form.add(back);
+        content.add(form);
+    }
+
+    private void renderReviewSubmissionPage() {
+        User user = accounts.getCurrentUser();
+        if (user == null) {
+            screen = Screen.LOGIN;
+            renderLoginPage();
+            return;
+        }
+        if (currentGame == null) {
+            screen = Screen.HOME;
+            renderHome();
             return;
         }
 
-        User reviewer = new User(nextGuestId++, username, "", "", false);
-        Review review = new Review(nextReviewId++, reviewer, game, reviewText,
-                (Integer) scoreField.getSelectedItem(),
-                (Review.Disclosure) disclosureField.getSelectedItem());
-        review.publishReview();
-        renderGamePage(game);
+        addSectionTitle("Write a Review");
+        JPanel form = createAuthPanel();
+        JLabel gameTitle = new JLabel("Reviewing " + currentGame.getTitle());
+        gameTitle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
+        form.add(gameTitle);
+        form.add(Box.createVerticalStrut(18));
+
+        JLabel ratingLabel = new JLabel("Your rating");
+        ratingLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 14));
+        ratingLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        form.add(ratingLabel);
+        JPanel stars = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
+        stars.setOpaque(false);
+        stars.setAlignmentX(Component.LEFT_ALIGNMENT);
+        int[] selectedRating = {5};
+        JButton[] starButtons = new JButton[5];
+        for (int i = 0; i < starButtons.length; i++) {
+            final int score = i + 1;
+            JButton star = new JButton("\u2605");
+            star.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
+            star.setBorderPainted(false);
+            star.setContentAreaFilled(false);
+            star.setFocusPainted(false);
+            star.setBorder(BorderFactory.createEmptyBorder(0, 3, 0, 3));
+            star.addActionListener(event -> {
+                selectedRating[0] = score;
+                updateStars(starButtons, selectedRating[0]);
+            });
+            starButtons[i] = star;
+            stars.add(star);
+        }
+        updateStars(starButtons, selectedRating[0]);
+        stars.setMaximumSize(new Dimension(Integer.MAX_VALUE, stars.getPreferredSize().height));
+        form.add(stars);
+        form.add(Box.createVerticalStrut(12));
+
+        JComboBox<Review.Disclosure> disclosureField =
+                new JComboBox<>(Review.Disclosure.values());
+        addFormField(form, "How did you get this game?", disclosureField);
+        JTextArea reviewField = new JTextArea(7, 24);
+        reviewField.setLineWrap(true);
+        reviewField.setWrapStyleWord(true);
+        reviewField.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        reviewField.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        JScrollPane reviewScroll = new JScrollPane(reviewField);
+        reviewScroll.setPreferredSize(new Dimension(320, 150));
+        addFormField(form, "Your review", reviewScroll);
+
+        JLabel error = createFormMessage("", new Color(154, 65, 65));
+        form.add(error);
+        JButton submit = createPrimaryButton("Submit Review");
+        submit.addActionListener(event -> {
+            String text = reviewField.getText().trim();
+            if (text.isEmpty()) {
+                error.setText("Please write your review before submitting.");
+                return;
+            }
+            Review review = new Review(nextReviewId++, user, currentGame, text,
+                    selectedRating[0], (Review.Disclosure) disclosureField.getSelectedItem());
+            review.publishReview();
+            reviewLoginPending = false;
+            screen = Screen.GAME;
+            renderContent();
+        });
+        form.add(submit);
+
+        JButton cancel = createTextButton("Cancel");
+        cancel.addActionListener(event -> {
+            screen = Screen.GAME;
+            renderContent();
+        });
+        form.add(Box.createVerticalStrut(8));
+        form.add(cancel);
+        content.add(form);
+    }
+
+    private JPanel createAuthPanel() {
+        JPanel panel = new RoundedPanel(16, SEARCH_BACKGROUND);
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        return panel;
+    }
+
+    private void addFormField(JPanel form, String label, Component field) {
+        JLabel fieldLabel = new JLabel(label);
+        fieldLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+        fieldLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        form.add(fieldLabel);
+        form.add(Box.createVerticalStrut(5));
+        if (field instanceof javax.swing.JComponent) {
+            ((javax.swing.JComponent) field).setAlignmentX(Component.LEFT_ALIGNMENT);
+        }
+        if (field instanceof JTextField || field instanceof JComboBox) {
+            field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            if (field instanceof JTextField) {
+                ((JTextField) field).setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(new Color(210, 199, 210)),
+                        BorderFactory.createEmptyBorder(7, 9, 7, 9)));
+            }
+        }
+        form.add(field);
+        form.add(Box.createVerticalStrut(14));
+    }
+
+    private JLabel createFormMessage(String text, Color color) {
+        JLabel message = new JLabel(text == null ? "" : text);
+        message.setForeground(color);
+        message.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        message.setAlignmentX(Component.LEFT_ALIGNMENT);
+        message.setBorder(BorderFactory.createEmptyBorder(3, 0, 10, 0));
+        return message;
+    }
+
+    private JButton createPrimaryButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        button.setForeground(Color.WHITE);
+        button.setBackground(CORAL);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(11, 20, 11, 20));
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return button;
+    }
+
+    private JButton createTextButton(String text) {
+        JButton button = new JButton(text);
+        button.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        button.setForeground(CORAL);
+        button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return button;
+    }
+
+    private static void updateStars(JButton[] stars, int rating) {
+        for (int i = 0; i < stars.length; i++) {
+            stars[i].setForeground(i < rating ? new Color(238, 166, 42) : new Color(155, 145, 155));
+            stars[i].setToolTipText((i + 1) + " star" + (i == 0 ? "" : "s"));
+        }
+    }
+
+    private static int countWrappedLines(String text, java.awt.FontMetrics metrics, int width) {
+        int lines = 0;
+        for (String paragraph : text.split("\\R", -1)) {
+            if (paragraph.isEmpty()) {
+                lines++;
+                continue;
+            }
+            int lineWidth = 0;
+            for (String word : paragraph.split("\\s+")) {
+                int wordWidth = metrics.stringWidth(word);
+                if (lineWidth > 0 && lineWidth + metrics.charWidth(' ') + wordWidth > width) {
+                    lines++;
+                    lineWidth = 0;
+                }
+                if (wordWidth > width) {
+                    if (lineWidth > 0) {
+                        lines++;
+                        lineWidth = 0;
+                    }
+                    int wrappedWordLines = (wordWidth + width - 1) / width;
+                    lines += wrappedWordLines - 1;
+                    lineWidth = wordWidth % width;
+                } else {
+                    lineWidth += (lineWidth == 0 ? 0 : metrics.charWidth(' ')) + wordWidth;
+                }
+            }
+            if (lineWidth > 0) {
+                lines++;
+            }
+        }
+        return Math.max(1, lines);
+    }
+
+    private enum Screen {
+        HOME,
+        GAME,
+        LOGIN,
+        REGISTER,
+        REVIEW
     }
 
     private void makeClickable(Component component, Runnable action) {
