@@ -5,6 +5,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
@@ -25,6 +26,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.JPasswordField;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
@@ -47,15 +49,22 @@ final class LootBoxUI extends JFrame {
 
     private final GameCatalog catalog;
     private final GameSearchService searchService;
+    private final AuthService accounts;
     private final PlaceholderTextField searchField = new PlaceholderTextField("Search Video Game");
     private final JPanel content = new JPanel();
     private int nextReviewId = 1000;
     private int nextGuestId = 1000;
+    private Game displayedGame;
 
     LootBoxUI(GameCatalog catalog, GameSearchService searchService) {
+        this(catalog, searchService, new AuthService());
+    }
+
+    LootBoxUI(GameCatalog catalog, GameSearchService searchService, AuthService accounts) {
         super("LootBox");
         this.catalog = catalog;
         this.searchService = searchService;
+        this.accounts = accounts;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(380, 640));
@@ -128,6 +137,7 @@ final class LootBoxUI extends JFrame {
         avatar.setBorderPainted(false);
         avatar.setContentAreaFilled(false);
         avatar.setFocusPainted(false);
+        avatar.addActionListener(event -> showProfileMenu(avatar));
         topBar.add(avatar, BorderLayout.EAST);
         header.add(topBar);
 
@@ -158,6 +168,115 @@ final class LootBoxUI extends JFrame {
         return header;
     }
 
+    private void showProfileMenu(Component anchor) {
+        JPopupMenu menu = new JPopupMenu();
+        User user = accounts.getCurrentUser();
+        if (user == null) {
+            JMenuItem signIn = new JMenuItem("Sign in");
+            signIn.addActionListener(event -> showLoginDialog());
+            menu.add(signIn);
+            JMenuItem createAccount = new JMenuItem("Create account");
+            createAccount.addActionListener(event -> showRegistrationDialog());
+            menu.add(createAccount);
+        } else {
+            JMenuItem accountName = new JMenuItem("Signed in as " + user.getUsername());
+            accountName.setEnabled(false);
+            menu.add(accountName);
+            JMenuItem signOut = new JMenuItem("Sign out");
+            signOut.addActionListener(event -> {
+                accounts.logout();
+                if (displayedGame != null) {
+                    renderGamePage(displayedGame);
+                } else {
+                    renderContent();
+                }
+            });
+            menu.add(signOut);
+        }
+        menu.addSeparator();
+        JMenuItem savedGames = new JMenuItem("Saved Games");
+        savedGames.addActionListener(event -> {
+            if (accounts.getCurrentUser() == null) {
+                int result = javax.swing.JOptionPane.showConfirmDialog(this,
+                        "Sign in to view your saved games.", "Sign in required",
+                        javax.swing.JOptionPane.OK_CANCEL_OPTION, javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                if (result == javax.swing.JOptionPane.OK_OPTION) {
+                    if (showLoginDialog()) {
+                        renderSavedGames();
+                    }
+                }
+                return;
+            }
+            renderSavedGames();
+        });
+        menu.add(savedGames);
+        menu.show(anchor, 0, anchor.getHeight());
+    }
+
+    private boolean showLoginDialog() {
+        JTextField usernameField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
+        form.add(new JLabel("Username"));
+        form.add(usernameField);
+        form.add(new JLabel("Password"));
+        form.add(passwordField);
+        int result = javax.swing.JOptionPane.showConfirmDialog(this, form,
+                "Sign in", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
+        if (result != javax.swing.JOptionPane.OK_OPTION) {
+            return false;
+        }
+
+        User user = accounts.login(usernameField.getText().trim(),
+                new String(passwordField.getPassword()));
+        if (user == null) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Incorrect username or password.",
+                    "Sign in failed", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        try {
+            accounts.loadSavedGames(user, catalog);
+        } catch (java.io.IOException exception) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Could not load saved games: " + exception.getMessage(),
+                    "Saved games unavailable", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+        if (displayedGame != null) {
+            renderGamePage(displayedGame);
+        }
+        return true;
+    }
+
+    private void showRegistrationDialog() {
+        JTextField usernameField = new JTextField();
+        JTextField emailField = new JTextField();
+        JPasswordField passwordField = new JPasswordField();
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
+        form.add(new JLabel("Username"));
+        form.add(usernameField);
+        form.add(new JLabel("Email"));
+        form.add(emailField);
+        form.add(new JLabel("Password (8+ characters)"));
+        form.add(passwordField);
+        int result = javax.swing.JOptionPane.showConfirmDialog(this, form,
+                "Create account", javax.swing.JOptionPane.OK_CANCEL_OPTION,
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
+        if (result != javax.swing.JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String error = accounts.register(usernameField.getText().trim(), emailField.getText().trim(),
+                new String(passwordField.getPassword()), false);
+        if (error != null) {
+            javax.swing.JOptionPane.showMessageDialog(this, error, "Could not create account",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+        } else {
+            javax.swing.JOptionPane.showMessageDialog(this, "Account created. You can now sign in.",
+                    "Account created", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
     private void showMenu(Component anchor) {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem home = new JMenuItem("Popular games");
@@ -174,6 +293,7 @@ final class LootBoxUI extends JFrame {
     }
 
     private void renderContent() {
+        displayedGame = null;
         content.removeAll();
         String query = searchField.getText().trim();
         if (query.isEmpty()) {
@@ -326,6 +446,7 @@ final class LootBoxUI extends JFrame {
     }
 
     private void renderGamePage(Game game) {
+        displayedGame = game;
         content.removeAll();
 
         JButton backButton = new JButton("\u2190  Back to landing page");
@@ -367,11 +488,38 @@ final class LootBoxUI extends JFrame {
         JPanel gameInfo = new JPanel();
         gameInfo.setBackground(Color.WHITE);
         gameInfo.setLayout(new BoxLayout(gameInfo, BoxLayout.Y_AXIS));
-        JLabel title = new JLabel("<html><div style='width:" + (infoWidth - 10) + "px'>"
+        JLabel title = new JLabel("<html><div style='width:" + Math.max(90, infoWidth - 86) + "px'>"
                 + escapeHtml(game.getTitle()) + "</div></html>");
         title.setFont(SERIF.deriveFont(34f));
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
-        gameInfo.add(title);
+        JButton saveButton = new JButton(isGameSaved(game) ? "Saved" : "Save");
+        saveButton.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        saveButton.setForeground(isGameSaved(game) ? Color.WHITE : CORAL);
+        saveButton.setBackground(isGameSaved(game) ? CORAL : Color.WHITE);
+        saveButton.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(CORAL, 1, true),
+                BorderFactory.createEmptyBorder(5, 9, 5, 9)));
+        saveButton.setFocusPainted(false);
+        saveButton.setToolTipText(isGameSaved(game) ? "Remove from Saved Games" : "Save this game");
+        saveButton.getAccessibleContext().setAccessibleName(
+                isGameSaved(game) ? "Remove " + game.getTitle() + " from Saved Games"
+                        : "Save " + game.getTitle());
+        saveButton.addActionListener(event -> {
+            User user = accounts.getCurrentUser();
+            if (user == null) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Sign in from the profile menu to save games.",
+                        "Sign in required", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            updateSavedGame(game, !isGameSaved(game));
+            renderGamePage(game);
+        });
+        JPanel titleRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        titleRow.setOpaque(false);
+        titleRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        titleRow.add(title);
+        titleRow.add(saveButton);
+        gameInfo.add(titleRow);
 
         JLabel metadata = new JLabel("<html><div style='width:" + (infoWidth - 10) + "px'>"
                 + escapeHtml(game.getGenre()) + " \u2022 " + escapeHtml(game.getDeveloper())
@@ -438,6 +586,101 @@ final class LootBoxUI extends JFrame {
         content.revalidate();
         content.repaint();
         content.scrollRectToVisible(new java.awt.Rectangle(0, 0, 1, 1));
+    }
+
+    private boolean isGameSaved(Game game) {
+        User user = accounts.getCurrentUser();
+        if (user == null) {
+            return false;
+        }
+        for (UserList list : user.getLists()) {
+            if (list.getListName().equalsIgnoreCase("Saved Games")
+                    && list.getGames().contains(game)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean updateSavedGame(Game game, boolean shouldSave) {
+        User user = accounts.getCurrentUser();
+        if (user == null) {
+            return false;
+        }
+        UserList savedGames = user.getOrCreateList("Saved Games");
+        boolean changed = shouldSave ? savedGames.addGame(game) : savedGames.removeGame(game);
+        if (!changed) {
+            return true;
+        }
+        try {
+            accounts.saveSavedGames(user);
+            return true;
+        } catch (java.io.IOException exception) {
+            if (shouldSave) {
+                savedGames.removeGame(game);
+            } else {
+                savedGames.addGame(game);
+            }
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Could not update saved games: " + exception.getMessage(),
+                    "Save failed", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    private void renderSavedGames() {
+        displayedGame = null;
+        content.removeAll();
+        JButton backButton = new JButton("\u2190  Back to landing page");
+        backButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        backButton.setForeground(CORAL);
+        backButton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        backButton.setBorderPainted(false);
+        backButton.setContentAreaFilled(false);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(event -> renderContent());
+        content.add(backButton);
+        content.add(Box.createVerticalStrut(12));
+        addSectionTitle("Saved Games");
+
+        User user = accounts.getCurrentUser();
+        List<Game> games = user.getOrCreateList("Saved Games").getGames();
+        if (games.isEmpty()) {
+            JLabel empty = new JLabel("Games you save will appear here.");
+            empty.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
+            empty.setForeground(new Color(95, 88, 98));
+            empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+            content.add(empty);
+        } else {
+            for (Game game : games) {
+                JPanel row = new RoundedPanel(16, SEARCH_BACKGROUND);
+                row.setLayout(new BorderLayout(8, 0));
+                row.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 8));
+                JLabel title = new JLabel(game.getTitle());
+                title.setFont(new Font(Font.SERIF, Font.BOLD, 20));
+                row.add(title, BorderLayout.CENTER);
+
+                JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+                actions.setOpaque(false);
+                JButton open = new JButton("Open");
+                open.addActionListener(event -> showGame(game));
+                JButton remove = new JButton("Remove");
+                remove.addActionListener(event -> {
+                    if (updateSavedGame(game, false)) {
+                        renderSavedGames();
+                    }
+                });
+                actions.add(open);
+                actions.add(remove);
+                row.add(actions, BorderLayout.EAST);
+                row.setAlignmentX(Component.LEFT_ALIGNMENT);
+                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+                content.add(row);
+                content.add(Box.createVerticalStrut(10));
+            }
+        }
+        content.revalidate();
+        content.repaint();
     }
 
     private JPanel createReviewCard(Review review) {

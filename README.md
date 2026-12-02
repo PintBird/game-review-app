@@ -14,10 +14,11 @@ javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
 java -cp out lootbox.Main
 ```
 
-The graphical landing screen includes a live game search. Select a game to open its detail
-page, view reviews, and submit a review. Game-page cover art is a placeholder, and reviews
-submitted from the Swing UI are kept in memory for the current run. Use `--console` to start
-the original text interface instead:
+The graphical landing screen includes live game search. Select a game to open its detail
+page, save it to your account, view reviews, and submit a review. Use the profile menu to
+sign in, create an account, or open Saved Games. Saved games persist in `saved-games.txt`;
+reviews submitted from the Swing UI are kept in memory for the current run. Use `--console`
+to start the original text interface instead:
 
 ```powershell
 java -cp out lootbox.Main --console
@@ -81,6 +82,9 @@ id,username,email,admin,password
 ```
 
 The file is listed in `.gitignore` so it never gets committed.
+
+`saved-games.txt` stores saved game IDs by user ID, one `userId,gameId` pair per line.
+It is also listed in `.gitignore`.
 
 
 

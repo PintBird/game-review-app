@@ -6,6 +6,7 @@
 
 # Local user accounts (contains plain-text passwords)
 users.txt
+saved-games.txt
 .env
 .env.local
 

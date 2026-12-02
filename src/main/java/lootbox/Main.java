@@ -22,7 +22,7 @@ public class Main {
             runConsole();
             return;
         }
-        SwingUtilities.invokeLater(() -> new LootBoxUI(catalog, searchService).setVisible(true));
+        SwingUtilities.invokeLater(() -> new LootBoxUI(catalog, searchService, accounts).setVisible(true));
     }
 
     private static void runConsole() {
