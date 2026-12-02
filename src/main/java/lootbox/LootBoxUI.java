@@ -11,6 +11,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.List;
@@ -27,6 +28,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
+import javax.swing.JScrollBar;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
@@ -34,12 +36,14 @@ import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 final class LootBoxUI extends JFrame {
     private static final Color CORAL = new Color(255, 91, 98);
     private static final Color SEARCH_BACKGROUND = new Color(241, 234, 243);
     private static final Color MAUVE = new Color(177, 154, 154);
     private static final Font SERIF = new Font(Font.SERIF, Font.PLAIN, 30);
+    private static final int SCROLLBAR_WIDTH = 12;
 
     private final GameCatalog catalog;
     private final GameSearchService searchService;
@@ -67,7 +71,11 @@ final class LootBoxUI extends JFrame {
         JScrollPane scrollPane = new JScrollPane(content);
         scrollPane.setBorder(null);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(18);
+        JScrollBar verticalScrollBar = scrollPane.getVerticalScrollBar();
+        verticalScrollBar.setUI(new RoundedScrollBarUI());
+        verticalScrollBar.setOpaque(false);
+        verticalScrollBar.setPreferredSize(new Dimension(SCROLLBAR_WIDTH, 0));
+        verticalScrollBar.setUnitIncrement(18);
         add(scrollPane, BorderLayout.CENTER);
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
@@ -86,7 +94,7 @@ final class LootBoxUI extends JFrame {
         JPanel header = new JPanel();
         header.setBackground(Color.WHITE);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-        header.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
+        header.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, SCROLLBAR_WIDTH));
 
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setBackground(Color.WHITE);
@@ -573,6 +581,49 @@ final class LootBoxUI extends JFrame {
             g.fillRoundRect(0, 0, getWidth(), getHeight(), radius, radius);
             g.dispose();
             super.paintComponent(graphics);
+        }
+    }
+
+    private static final class RoundedScrollBarUI extends BasicScrollBarUI {
+        @Override
+        protected JButton createDecreaseButton(int orientation) {
+            return createInvisibleButton();
+        }
+
+        @Override
+        protected JButton createIncreaseButton(int orientation) {
+            return createInvisibleButton();
+        }
+
+        @Override
+        protected void paintTrack(Graphics graphics, javax.swing.JComponent component,
+                Rectangle trackBounds) {
+        }
+
+        @Override
+        protected void paintThumb(Graphics graphics, javax.swing.JComponent component,
+                Rectangle thumbBounds) {
+            if (thumbBounds.isEmpty()) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(CORAL);
+            int inset = 3;
+            int width = Math.max(1, thumbBounds.width - inset * 2);
+            int height = Math.max(1, thumbBounds.height - inset * 2);
+            g.fillRoundRect(thumbBounds.x + inset, thumbBounds.y + inset,
+                    width, height, Math.min(width, height), Math.min(width, height));
+            g.dispose();
+        }
+
+        private JButton createInvisibleButton() {
+            JButton button = new JButton();
+            button.setOpaque(false);
+            button.setContentAreaFilled(false);
+            button.setBorderPainted(false);
+            button.setPreferredSize(new Dimension(0, 0));
+            button.setMinimumSize(new Dimension(0, 0));
+            button.setMaximumSize(new Dimension(0, 0));
+            return button;
         }
     }
 
