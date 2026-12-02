@@ -74,13 +74,15 @@ src/main/java/lootbox/
 
 ## File format
 
-`users.txt` (generated on first run):
+`users.txt`
 
 ```
 id,username,email,admin,password
 ```
 
 The file is listed in `.gitignore` so it never gets committed.
+
+
 
 End of Week 1: Set up the project skeleton with the basic classes implemented. Write the run instructions, and complete FR-1.
 
