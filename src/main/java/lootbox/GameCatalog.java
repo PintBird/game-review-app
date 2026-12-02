@@ -25,6 +25,15 @@ public class GameCatalog {
         return new ArrayList<>(games);
     }
 
+    public Game findById(int gameId) {
+        for (Game game : games) {
+            if (game.getGameId() == gameId) {
+                return game;
+            }
+        }
+        return null;
+    }
+
     // SEARCH: returns every game whose title contains the text from the search box.
     // - "cup" finds "Cuphead" (it only has to contain the text)
     // - upper/lower case does not matter

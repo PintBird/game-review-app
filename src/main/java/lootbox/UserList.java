@@ -31,4 +31,8 @@ public class UserList {
     public boolean removeGame(Game game) {
         return games.remove(game);
     }
+
+    public void clearGames() {
+        games.clear();
+    }
 }

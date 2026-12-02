@@ -43,6 +43,15 @@ public class User {
         return list;
     }
 
+    public UserList getOrCreateList(String name) {
+        for (UserList list : lists) {
+            if (list.getListName().equalsIgnoreCase(name)) {
+                return list;
+            }
+        }
+        return createList(name);
+    }
+
     // from the class diagram: login() and logout()
     public boolean login(String attempt) {
         isLoggedIn = password.equals(attempt);
