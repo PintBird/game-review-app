@@ -13,8 +13,11 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.List;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -870,12 +873,16 @@ final class LootBoxUI extends JFrame {
         }
     }
 
-    private static final class GameCard extends JPanel {
+    private final class GameCard extends JPanel {
         private final Color base;
+        private final Game game;
 
         private GameCard(Game game) {
             setOpaque(false);
+            this.game = game;
             base = cardColor(game);
+            searchService.requestCoverImage(game,
+                    () -> javax.swing.SwingUtilities.invokeLater(this::repaint));
         }
 
         @Override protected void paintComponent(Graphics graphics) {
@@ -883,6 +890,16 @@ final class LootBoxUI extends JFrame {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setPaint(new GradientPaint(0, 0, base.brighter(), 0, getHeight(), base.darker()));
             g.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
+            Shape previousClip = g.getClip();
+            g.clip(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 24, 24));
+            BufferedImage image = searchService.getCoverImage(game);
+            double scale = Math.max((double) getWidth() / image.getWidth(),
+                    (double) getHeight() / image.getHeight());
+            int imageWidth = (int) Math.ceil(image.getWidth() * scale);
+            int imageHeight = (int) Math.ceil(image.getHeight() * scale);
+            g.drawImage(image, (getWidth() - imageWidth) / 2,
+                    (getHeight() - imageHeight) / 2, imageWidth, imageHeight, null);
+            g.setClip(previousClip);
             g.setColor(new Color(255, 255, 255, 38));
             g.setStroke(new BasicStroke(1.5f));
             g.drawOval(getWidth() / 3, 42, getWidth() / 2, getWidth() / 2);

@@ -17,8 +17,13 @@ java -cp out lootbox.Main
 The graphical landing screen includes live game search. Select a game to open its detail
 page, save it to your account, view reviews, and submit a review. Use the profile menu to
 sign in, create an account, or open Saved Games. Saved games persist in `saved-games.txt`;
-reviews submitted from the Swing UI are kept in memory for the current run. Use `--console`
-to start the original text interface instead:
+reviews submitted from the Swing UI are kept in memory for the current run.
+
+To load RAWG cover art, set `RAWG_API_KEY` in the environment or in a root `.env` file.
+The app falls back to a bundled local image when the key, image URL, or network response
+is unavailable.
+
+Use `--console` to start the original text interface instead:
 
 ```powershell
 java -cp out lootbox.Main --console
@@ -28,7 +33,7 @@ java -cp out lootbox.Main --console
 
 ```powershell
 # From the repo root
-jar cfe LootBox.jar lootbox.Main -C out .
+jar cfe LootBox.jar lootbox.Main -C out . -C src/main/resources .
 java -jar LootBox.jar
 ```
 
