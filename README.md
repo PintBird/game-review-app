@@ -1,4 +1,6 @@
-# game-review-app
+# game-review-app Description
+
+LootBoxis a Java application with a Swing graphical user interface and a console mode for browsing games, reading and writing reviews, and managing saved game lists. Users can search titles with cover thumbnails (backed by the RAWG API with a local fallback image), view game details and scrollable synopses, submit reviews with mandatory disclosure labels, vote on other users' reviews, and save games to saved-games.txt. Administrators can add and edit game entries, while user accounts persist in users.txt.
 
 ## Run the app
 
@@ -7,7 +9,7 @@ The app is a Java Swing application with a console mode. Requirements: JDK 21+ a
 ## Run from Command Prompt (cmd.exe)
 
 ```powershell
-cd "C:\Users\pchmu\Documents\Code\game-review-app"
+cd root directory
 
 javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
 
@@ -39,46 +41,16 @@ jar cfe LootBox.jar lootbox.Main -C out . -C src/main/resources .
 java -jar LootBox.jar
 ```
 
-Pass `--console` after the JAR name to use the text interface:
-
-```powershell
-java -jar LootBox.jar --console
-```
-
-### Running from an IDE
-
-Import the project as a standard Java project. Set the source root to `src/main/java` and the
-package to `lootbox`. The entry point is `lootbox.Main` with `main(String[] args)`.
-
-## Project structure
-
-```
-src/main/java/lootbox/
-    Main.java       — Application entry point and console UI
-    LootBoxUI.java  — Swing landing page, genre browsing, and live game search
-    User.java       — User model with email, admin flag, and saved-game lists
-    UserList.java   — A named list of games (e.g. "Favorites")
-    Game.java       — Game model with title, synopsis, platforms, cover art, and metadata
-    GameCatalog.java— Game catalogue with search, browse-by-genre, trending/new
-    Review.java     — Review with scoring, disclosure, and voting
-    Vote.java       — A user's upvote (+1) or downvote (-1) on a review
-    AdminGame.java  — Admin add/edit game
-    AuthService.java— Account persistence (users.txt) with register/login/logout
-```
-
-## Frames of reference (FR)
 
 | FR | Description |
 |----|-------------|
-| FR1 | Creating accounts and logging in. Users are stored in `users.txt`. |
-| FR2 | Searching games by title. |
-| FR3 | When no matches are found, fall back to trending + newly released games. |
-| FR4 | Browsing games by genre. |
-| FR5 | Writing a review with a mandatory disclosure (PURCHASED / RECEIVED_FREE / PAID_TO_REVIEW). |
-| FR6 | Voting (up/down) on existing reviews; cannot vote on one's own review. |
-| FR7 | Adding a game to a user's saved list ("Favorites" etc.). |
-| FR8 | Administrator can add and edit games. |
-| FR9 | Admin and regular users have separate menu paths. |
+| FR1 | The system shall let a user create an account with a unique username and password and log in to that account.  |
+| FR2 | The system shall display a list of all games whose title contains the text entered in the search box.  |
+| FR3 |The system shall display a "No matches found" message followed by a list of trending and newly released games when a search returns no results.  |
+| FR4 | The system shall require a reviewer to state whether they received the game for free or were paid to review it, and shall display that disclosure on the review. |
+| FR5 | The system shall let a logged-in user cast one upvote or downvote on any review written by another user.  |
+| FR6 | The system shall display a game's reviews in descending order of net votes. |
+| FR7 |The system shall let an administrator add a game and edit its details (title, genre, developer, release date).  |
 
 ## File format
 
@@ -93,7 +65,7 @@ The file is listed in `.gitignore` so it never gets committed.
 `saved-games.txt` stores saved game IDs by user ID, one `userId,gameId` pair per line.
 It is also listed in `.gitignore`.
 
-
+## Plan on Project
 
 End of Week 1: Set up the project skeleton with the basic classes implemented. Write the run instructions, and complete FR-1.
 
