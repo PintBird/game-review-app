@@ -380,10 +380,15 @@ final class LootBoxUI extends JFrame {
     }
 
     private void renderSearchResults(String query) {
-        addSectionTitle("Search Results");
         List<Game> results = searchService.search(catalog.all(), query);
         if (results.isEmpty()) {
-            JLabel empty = new JLabel("No games found for \"" + query + "\".");
+            results = searchService.popularGames(catalog.all(), 6);
+            addSectionTitle("Popular Games");
+        } else {
+            addSectionTitle("Search Results");
+        }
+        if (results.isEmpty()) {
+            JLabel empty = new JLabel("No games available.");
             empty.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
             empty.setForeground(new Color(95, 88, 98));
             empty.setBorder(BorderFactory.createEmptyBorder(16, 2, 0, 0));
@@ -399,7 +404,7 @@ final class LootBoxUI extends JFrame {
             Game game = results.get(i);
             JPanel row = new RoundedPanel(16, SEARCH_BACKGROUND);
             row.setLayout(new BorderLayout(4, 0));
-            JLabel badge = new CircleBadge(game.getTitle().substring(0, 1).toUpperCase(), cardColor(game));
+            JLabel badge = new CircleBadge(game);
             badge.setPreferredSize(new Dimension(144, 144));
             badge.setMinimumSize(new Dimension(144, 144));
             JPanel text = new JPanel();
@@ -785,6 +790,19 @@ final class LootBoxUI extends JFrame {
         return colors[Math.floorMod(game.getTitle().hashCode(), colors.length)];
     }
 
+    private static void paintCoverImage(Graphics2D graphics, BufferedImage image,
+            int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        double scale = Math.max((double) width / image.getWidth(),
+                (double) height / image.getHeight());
+        int imageWidth = (int) Math.ceil(image.getWidth() * scale);
+        int imageHeight = (int) Math.ceil(image.getHeight() * scale);
+        graphics.drawImage(image, (width - imageWidth) / 2,
+                (height - imageHeight) / 2, imageWidth, imageHeight, null);
+    }
+
     private static String escapeHtml(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
@@ -893,12 +911,7 @@ final class LootBoxUI extends JFrame {
             Shape previousClip = g.getClip();
             g.clip(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 24, 24));
             BufferedImage image = searchService.getCoverImage(game);
-            double scale = Math.max((double) getWidth() / image.getWidth(),
-                    (double) getHeight() / image.getHeight());
-            int imageWidth = (int) Math.ceil(image.getWidth() * scale);
-            int imageHeight = (int) Math.ceil(image.getHeight() * scale);
-            g.drawImage(image, (getWidth() - imageWidth) / 2,
-                    (getHeight() - imageHeight) / 2, imageWidth, imageHeight, null);
+            paintCoverImage(g, image, getWidth(), getHeight());
             g.setClip(previousClip);
             g.setColor(new Color(255, 255, 255, 38));
             g.setStroke(new BasicStroke(1.5f));
@@ -974,27 +987,43 @@ final class LootBoxUI extends JFrame {
         }
     }
 
-    private static final class CircleBadge extends JLabel {
+    private final class CircleBadge extends JLabel {
         private final Color fill;
-        private CircleBadge(String text, Color fill) {
-            super(text, SwingConstants.CENTER);
-            this.fill = fill;
+        private final Game game;
+
+        private CircleBadge(Game game) {
+            super(game.getTitle().substring(0, 1).toUpperCase(), SwingConstants.CENTER);
+            this.game = game;
+            this.fill = cardColor(game);
             setForeground(Color.WHITE);
             setFont(new Font(Font.SERIF, Font.BOLD, 48));
             setPreferredSize(new Dimension(48, 48));
             setMinimumSize(new Dimension(48, 48));
             setOpaque(false);
+            getAccessibleContext().setAccessibleName(game.getTitle() + " cover art");
+            searchService.requestCoverImage(game,
+                    () -> javax.swing.SwingUtilities.invokeLater(this::repaint));
         }
         @Override protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(fill);
             int diameter = Math.min(getWidth(), getHeight());
             int x = (getWidth() - diameter) / 2;
             int y = (getHeight() - diameter) / 2;
-            g.fillOval(x, y, diameter, diameter);
+            BufferedImage image = searchService.getLoadedCoverImage(game);
+            if (image == null) {
+                g.setColor(fill);
+                g.fillOval(x, y, diameter, diameter);
+            } else {
+                Shape previousClip = g.getClip();
+                g.clip(new java.awt.geom.Ellipse2D.Double(x, y, diameter, diameter));
+                paintCoverImage(g, image, getWidth(), getHeight());
+                g.setClip(previousClip);
+            }
             g.dispose();
-            super.paintComponent(graphics);
+            if (image == null) {
+                super.paintComponent(graphics);
+            }
         }
     }
 }

@@ -15,9 +15,10 @@ java -cp out lootbox.Main
 ```
 
 The graphical landing screen includes live game search. Select a game to open its detail
-page, save it to your account, view reviews, and submit a review. Use the profile menu to
-sign in, create an account, or open Saved Games. Saved games persist in `saved-games.txt`;
-reviews submitted from the Swing UI are kept in memory for the current run.
+page, save it to your account, view reviews, and submit a review. Search results use cover
+thumbnails, and unmatched searches show popular games. Use the profile menu to sign in,
+create an account, or open Saved Games. Saved games persist in `saved-games.txt`; reviews
+submitted from the Swing UI are kept in memory for the current run.
 
 To load RAWG cover art, set `RAWG_API_KEY` in the environment or in a root `.env` file.
 The app falls back to a bundled local image when the key, image URL, or network response

@@ -53,14 +53,20 @@ public class GameSearchService {
     }
 
     public BufferedImage getCoverImage(Game game) {
+        BufferedImage image = getLoadedCoverImage(game);
+        return image == null ? FALLBACK_COVER : image;
+    }
+
+    public BufferedImage getLoadedCoverImage(Game game) {
         CompletableFuture<BufferedImage> image = coverImages.get(game);
         if (image == null || !image.isDone()) {
-            return FALLBACK_COVER;
+            return null;
         }
         try {
-            return image.getNow(FALLBACK_COVER);
+            BufferedImage loaded = image.getNow(FALLBACK_COVER);
+            return loaded == FALLBACK_COVER ? null : loaded;
         } catch (CompletionException exception) {
-            return FALLBACK_COVER;
+            return null;
         }
     }
 
@@ -102,8 +108,9 @@ public class GameSearchService {
         if (rawgApiKey == null || rawgApiKey.isEmpty()) {
             return null;
         }
+        String searchTitle = gameTitle.replaceFirst("(?i)\\s*\\(2026\\)$", "");
         String query = "key=" + URLEncoder.encode(rawgApiKey, StandardCharsets.UTF_8)
-                + "&search=" + URLEncoder.encode(gameTitle, StandardCharsets.UTF_8)
+                + "&search=" + URLEncoder.encode(searchTitle, StandardCharsets.UTF_8)
                 + "&page_size=1";
         URI uri = URI.create(RAWG_GAMES_URL + "?" + query);
         HttpRequest request = HttpRequest.newBuilder(uri)
@@ -335,6 +342,21 @@ public class GameSearchService {
         sorted.sort((a, b) -> Integer.compare(b.getReviewCount(), a.getReviewCount()));
 
         if (sorted.size() <= count) return new ArrayList<>(sorted);
+        return new ArrayList<>(sorted.subList(0, count));
+    }
+
+    public List<Game> popularGames(List<Game> catalog, int count) {
+        if (count <= 0) return List.of();
+
+        List<Game> sorted = new ArrayList<>(catalog);
+        sorted.sort((a, b) -> {
+            int reviews = Integer.compare(b.getReviewCount(), a.getReviewCount());
+            if (reviews != 0) return reviews;
+            int rating = Float.compare(b.getOverallRating(), a.getOverallRating());
+            if (rating != 0) return rating;
+            return a.getTitle().compareToIgnoreCase(b.getTitle());
+        });
+        if (sorted.size() <= count) return sorted;
         return new ArrayList<>(sorted.subList(0, count));
     }
 
