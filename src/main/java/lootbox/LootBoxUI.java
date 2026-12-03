@@ -407,6 +407,7 @@ final class LootBoxUI extends JFrame {
             JLabel badge = new CircleBadge(game);
             badge.setPreferredSize(new Dimension(144, 144));
             badge.setMinimumSize(new Dimension(144, 144));
+            badge.setMaximumSize(new Dimension(144, 144));
             JPanel text = new JPanel();
             text.setOpaque(false);
             text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
@@ -529,9 +530,19 @@ final class LootBoxUI extends JFrame {
         titleRow.add(saveButton);
         gameInfo.add(titleRow);
 
+        String supportedPlatforms = game.getPlatforms().isEmpty()
+                ? "Not specified" : game.getPlatforms();
+        JLabel platforms = new JLabel("<html><div style='width:" + (infoWidth - 10) + "px'>"
+                + "Platforms: " + escapeHtml(supportedPlatforms) + "</div></html>");
+        platforms.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        platforms.setForeground(new Color(90, 82, 91));
+        platforms.setAlignmentX(Component.LEFT_ALIGNMENT);
+        gameInfo.add(platforms);
+
         JLabel metadata = new JLabel("<html><div style='width:" + (infoWidth - 10) + "px'>"
                 + escapeHtml(game.getGenre()) + " \u2022 " + escapeHtml(game.getDeveloper())
-                + "<br>Released " + game.getReleaseDate() + "</div></html>");
+                + "<br>Released " + (game.getReleaseDate() == null
+                        ? "TBA" : game.getReleaseDate()) + "</div></html>");
         metadata.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
         metadata.setForeground(new Color(90, 82, 91));
         metadata.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -541,13 +552,32 @@ final class LootBoxUI extends JFrame {
         RoundedPanel descriptionPanel = new RoundedPanel(4, new Color(249, 183, 184));
         descriptionPanel.setLayout(new BorderLayout());
         descriptionPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JLabel description = new JLabel("<html><div style='width:" + (infoWidth - 32) + "px'>"
-                + escapeHtml(game.getDescription()) + "</div></html>");
+        JTextArea description = new JTextArea(game.getDescription());
+        description.setEditable(false);
+        description.setFocusable(false);
+        description.setLineWrap(true);
+        description.setWrapStyleWord(true);
+        description.setOpaque(false);
         description.setFont(new Font(Font.SERIF, Font.PLAIN, 13));
-        descriptionPanel.add(description, BorderLayout.CENTER);
+        JScrollPane descriptionScroll = new JScrollPane(description);
+        descriptionScroll.setBorder(null);
+        descriptionScroll.setOpaque(false);
+        descriptionScroll.getViewport().setOpaque(false);
+        descriptionScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        descriptionScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        descriptionScroll.setPreferredSize(new Dimension(Math.max(100, infoWidth - 32),
+                Math.max(56, Math.min(90, coverHeight / 2))));
+        JScrollBar descriptionBar = descriptionScroll.getVerticalScrollBar();
+        descriptionBar.setUI(new RoundedScrollBarUI());
+        descriptionBar.setOpaque(false);
+        descriptionBar.setPreferredSize(new Dimension(SCROLLBAR_WIDTH, 0));
+        descriptionPanel.add(descriptionScroll, BorderLayout.CENTER);
         descriptionPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         gameInfo.add(descriptionPanel);
         gameSummary.add(gameInfo, BorderLayout.CENTER);
+        int summaryHeight = Math.max(coverHeight, gameInfo.getPreferredSize().height);
+        gameSummary.setPreferredSize(new Dimension(summaryWidth, summaryHeight));
+        gameSummary.setMaximumSize(new Dimension(Integer.MAX_VALUE, summaryHeight));
         content.add(gameSummary);
         content.add(Box.createVerticalStrut(16));
 
@@ -799,8 +829,12 @@ final class LootBoxUI extends JFrame {
                 (double) height / image.getHeight());
         int imageWidth = (int) Math.ceil(image.getWidth() * scale);
         int imageHeight = (int) Math.ceil(image.getHeight() * scale);
-        graphics.drawImage(image, (width - imageWidth) / 2,
+        Graphics2D scaledGraphics = (Graphics2D) graphics.create();
+        scaledGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        scaledGraphics.drawImage(image, (width - imageWidth) / 2,
                 (height - imageHeight) / 2, imageWidth, imageHeight, null);
+        scaledGraphics.dispose();
     }
 
     private static String escapeHtml(String text) {

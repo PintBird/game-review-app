@@ -11,7 +11,7 @@ public final class DemoData {
 
     private DemoData() { }
 
-    /** Ten games + two users, exactly as Main.seed() originally seeded. */
+    /** Twenty-one games + two users, exactly as the demo data seeds them. */
     public static void seed(GameCatalog catalog, AuthService accounts) {
         // Admin account (true admin flag)
         accounts.register("admin", "admin@lootbox.dev", "admin123", true);
@@ -20,58 +20,113 @@ public final class DemoData {
         accounts.register("PintBird", "pintbird@example.com", "password1", false);
 
         // Games
-        catalog.addGame("Hades 2", "Battle beyond the Underworld using dark sorcery to take on the Titan of Time in this bewitching sequel to the award-winning rogue-like dungeon crawler.",
-                "Action", "Supergiant Games", LocalDate.of(2025, 9, 25));
+        Game hadesTwo = catalog.addGame("Hades 2",
+                "Melinoë, Princess of the Underworld, journeys through the Underworld and across the surface to defeat Chronos, the Titan of Time. This fast-paced roguelike blends witchcraft, Olympian boons, and evolving encounters across repeatable runs.",
+                "Action", "Supergiant Games", LocalDate.of(2025, 9, 25),
+                "PC, macOS, PlayStation 5, Xbox Series X|S, Nintendo Switch, Nintendo Switch 2");
+        // Pin the Hades II record so a broad "Hades 2" search cannot select an unrelated game.
+        hadesTwo.setCoverImageUrl(
+                "https://media.rawg.io/media/games/8fd/8fd2e8317849fd265ad8781c324d4ec2.jpg");
 
-        catalog.addGame("Hades", "Defy the god of the dead", "Action", "Supergiant Games", LocalDate.of(2020, 9, 17));
+        catalog.addGame("Hades",
+                "Zagreus, prince of the Underworld, repeatedly attempts to escape his father Hades and reach the surface. Each run combines fast combat, randomized chambers, Olympian boons, and character-driven story encounters.",
+                "Action", "Supergiant Games", LocalDate.of(2020, 9, 17),
+                "PC, Linux, macOS, PlayStation 4, PlayStation 5, Xbox One, Xbox Series X|S, Nintendo Switch");
 
-        catalog.addGame("Pyre", "Pyre is a party-based RPG", "Adventure", "Supergiant Games", LocalDate.of(2017, 7, 25));
+        catalog.addGame("Pyre",
+                "A banished wanderer joins a group of exiles who compete in mystical rites for a chance to return home. Build a team, master each character's abilities, and play a blend of tactical matches and narrative choices.",
+                "Adventure", "Supergiant Games", LocalDate.of(2017, 7, 25),
+                "PC, Linux, macOS, PlayStation 4");
 
-        catalog.addGame("Marvel Rivals", "Team-based hero shooter", "Action", "NetEase Games", LocalDate.of(2024, 12, 6));
+        catalog.addGame("Marvel Rivals",
+                "Marvel heroes and villains battle in teams across destructible environments inspired by locations from the Marvel Universe. Choose a hero, combine powers with teammates, and adapt as the battlefield changes.",
+                "Action", "NetEase Games", LocalDate.of(2024, 12, 6),
+                "PC, PlayStation 5, Xbox Series X|S");
 
-        catalog.addGame("Cuphead", "Run-and-gun boss rush in 1930s cartoon style", "Platformer", "Studio MDHR", LocalDate.of(2017, 9, 29));
+        catalog.addGame("Cuphead",
+                "Cuphead and Mugman set out to repay a debt to the Devil by taking on a series of dangerous bosses. Run-and-gun stages, precise platforming, and hand-drawn animation bring its challenging cartoon world to life.",
+                "Platformer", "Studio MDHR", LocalDate.of(2017, 9, 29),
+                "PC, macOS, Xbox One, PlayStation 4, Nintendo Switch");
 
-        catalog.addGame("Subnautica", "Survive on an alien ocean world", "Survival", "Unknown Worlds", LocalDate.of(2018, 1, 23));
+        catalog.addGame("Subnautica",
+                "After crash-landing on an ocean-covered alien planet, a lone survivor searches for resources and a way to escape. Explore underwater biomes, craft equipment, and uncover the secrets behind the planet's abandoned facilities.",
+                "Survival", "Unknown Worlds", LocalDate.of(2018, 1, 23),
+                "PC, macOS, PlayStation 4, PlayStation 5, Xbox One, Xbox Series X|S, Nintendo Switch");
 
         catalog.addGame("Grand Theft Auto VI",
                 "Set in the neon-soaked state of Leonida, the game follows Lucia and Jason as they navigate crime, loyalty, and ambition across Vice City and beyond. Its open-world action blends character-driven missions with free-roaming exploration.",
-                "Action", "Rockstar Games", LocalDate.of(2026, 11, 19));
+                "Action", "Rockstar Games", LocalDate.of(2026, 11, 19),
+                "PlayStation 5, Xbox Series X|S");
 
         catalog.addGame("The Legend of Zelda: Ocarina of Time (2026)",
                 "A young hero is drawn into a quest to stop Ganondorf from taking control of Hyrule and the Triforce. Players explore dungeons, solve time-based puzzles, and travel between childhood and adulthood.",
-                "Action-adventure", "Nintendo", LocalDate.of(1998, 11, 21));
+                "Action-adventure", "Nintendo", LocalDate.of(1998, 11, 21),
+                "Nintendo 64, GameCube, Wii, Wii U, Nintendo Switch");
 
         catalog.addGame("Resident Evil: Requiem",
                 "FBI analyst Grace Ashcroft investigates a mysterious case that leads her into a new survival-horror nightmare. The story also brings Leon S. Kennedy back into the fight against a spreading threat.",
-                "Survival horror", "Capcom", LocalDate.of(2026, 2, 27));
+                "Survival horror", "Capcom", LocalDate.of(2026, 2, 27),
+                "PC, PlayStation 5, Xbox Series X|S, Nintendo Switch 2");
 
         catalog.addGame("Sonic Unleashed",
                 "Sonic races to stop Dr. Eggman from unleashing an ancient force that fractures the planet. Daytime stages focus on high-speed platforming, while nighttime stages shift to brawling as Sonic transforms into the Werehog.",
-                "Platformer", "Sonic Team", LocalDate.of(2008, 11, 18));
+                "Platformer", "Sonic Team", LocalDate.of(2008, 11, 18),
+                "Xbox 360, PlayStation 3, Wii, PlayStation 2");
 
         catalog.addGame("Elden Ring",
                 "An exiled Tarnished returns to the Lands Between to seek the Great Runes and the Elden Ring. This open-world action RPG combines exploration, challenging combat, character building, and a mythic fantasy setting.",
-                "Action RPG", "FromSoftware", LocalDate.of(2022, 2, 25));
+                "Action RPG", "FromSoftware", LocalDate.of(2022, 2, 25),
+                "PC, PlayStation 4, PlayStation 5, Xbox One, Xbox Series X|S, Nintendo Switch 2");
 
         catalog.addGame("Final Fantasy VII Remake",
                 "In Midgar, mercenary Cloud Strife joins the eco-terrorist group Avalanche as they resist the Shinra Electric Power Company. This reimagined RPG expands the opening arc with real-time combat, character switching, and new story developments.",
-                "Role-playing", "Square Enix", LocalDate.of(2020, 4, 10));
+                "Role-playing", "Square Enix", LocalDate.of(2020, 4, 10),
+                "PC, PlayStation 4, PlayStation 5, Xbox Series X|S, Nintendo Switch 2");
 
         catalog.addGame("Pokémon Legends: Z-A",
                 "Set in Lumiose City, the adventure follows a plan to reshape the city into a place where people and Pokémon can live together. Players explore urban zones, catch Pokémon, and battle in a real-time action system.",
-                "Role-playing", "Game Freak", LocalDate.of(2025, 10, 16));
+                "Role-playing", "Game Freak", LocalDate.of(2025, 10, 16),
+                "Nintendo Switch, Nintendo Switch 2");
 
         catalog.addGame("Tekken 8",
                 "The King of Iron Fist Tournament continues as Jin Kazama faces his father, Kazuya Mishima, in a conflict spanning the Mishima family. Its fighting system emphasizes aggressive Heat mechanics, with a large roster of returning and new fighters.",
-                "Fighting", "Bandai Namco Studios", LocalDate.of(2024, 1, 26));
+                "Fighting", "Bandai Namco Studios", LocalDate.of(2024, 1, 26),
+                "PC, PlayStation 5, Xbox Series X|S");
 
         catalog.addGame("Street Fighter 6",
                 "New challengers enter the ring as veteran fighters and rising talents compete across a global fighting scene. World Tour, Fighting Ground, and Battle Hub offer a story-driven adventure, traditional matches, and online community play.",
-                "Fighting", "Capcom", LocalDate.of(2023, 6, 2));
+                "Fighting", "Capcom", LocalDate.of(2023, 6, 2),
+                "PC, PlayStation 4, PlayStation 5, Xbox Series X|S, Nintendo Switch 2");
 
         catalog.addGame("Dragon Ball FighterZ",
                 "Iconic Dragon Ball heroes and villains clash in fast-paced three-on-three tag battles. A new Android threat drives the original story mode, while team composition and assist attacks shape competitive matches.",
-                "Fighting", "Arc System Works", LocalDate.of(2018, 1, 26));
+                "Fighting", "Arc System Works", LocalDate.of(2018, 1, 26),
+                "PC, PlayStation 4, PlayStation 5, Xbox One, Xbox Series X|S, Nintendo Switch");
+
+        catalog.addGame("Marvel's Wolverine (2026)",
+                "Logan follows a violent trail across the world as he confronts enemies connected to his past. This action-adventure puts his claws, healing factor, and close-quarters combat at the center of the experience.",
+                "Action-adventure", "Insomniac Games", null,
+                "PlayStation 5");
+
+        catalog.addGame("Call of Duty: Modern Warfare 4 (2026)",
+                "A new Modern Warfare entry returns players to contemporary military conflicts and high-stakes operations. Its first-person action builds on the series' focus on cinematic missions and competitive combat.",
+                "First-person shooter", "Activision", null,
+                "PlayStation 5, Xbox Series X|S, PC, Nintendo Switch 2");
+
+        catalog.addGame("LEGO Batman: Legacy of the Dark Knight",
+                "Batman rises from his origins to protect Gotham as the city's most infamous villains threaten it. This action-adventure combines LEGO-style combat, exploration, puzzle-solving, and a roster of allies from the Bat-Family.",
+                "Action-adventure", "TT Games", null,
+                "PlayStation 5, Xbox Series X|S, PC, Nintendo Switch 2");
+
+        catalog.addGame("Super Mario Odyssey",
+                "Mario travels across diverse kingdoms with Cappy, a living hat that lets him capture objects and enemies. Explore open-ended levels, uncover Power Moons, and stop Bowser from forcing a royal wedding.",
+                "Platformer", "Nintendo", LocalDate.of(2017, 10, 27),
+                "Nintendo Switch");
+
+        catalog.addGame("Mortal Kombat 1",
+                "Fire God Liu Kang's reimagined timeline reshapes the Mortal Kombat universe and its familiar fighters. The cinematic story mode, competitive battles, and Kameo Fighter assists add new dimensions to the series' brutal combat.",
+                "Fighting", "NetherRealm Studios", LocalDate.of(2023, 9, 19),
+                "PlayStation 5, Xbox Series X|S, PC, Nintendo Switch");
 
         // Reviews (reviewIds start at 1 in Main.seed; we continue from there)
         // We don't create reviews here to keep DemoData independent of reviewIds state;
