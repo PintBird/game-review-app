@@ -1,5 +1,6 @@
 package lootbox;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -9,7 +10,7 @@ public class Game {
     private LocalDate releaseDate;
     private float overallRating;
     private final List<Review> reviews = new ArrayList<>();
-    private String coverUrl; // RAWG background_image URL
+    private String coverImageUrl;
 
     public Game(int gameId, String title, String description, String genre, String developer, LocalDate releaseDate) {
         this.gameId = gameId; this.title = title; this.description = description;
@@ -52,6 +53,27 @@ public class Game {
     public void setGenre(String v) { genre = v; }
     public void setDeveloper(String v) { developer = v; }
     public void setReleaseDate(LocalDate v) { releaseDate = v; }
-    public String getCoverUrl() { return coverUrl; }
-    public void setCoverUrl(String v) { coverUrl = v; }
+    public String getCoverImageUrl() { return coverImageUrl; }
+    public void setCoverImageUrl(String value) {
+        coverImageUrl = normalizeCoverImageUrl(value);
+    }
+    public String getCoverUrl() { return getCoverImageUrl(); }
+    public void setCoverUrl(String value) { setCoverImageUrl(value); }
+
+    static String normalizeCoverImageUrl(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(value.trim());
+            String scheme = uri.getScheme();
+            if (uri.getHost() == null || scheme == null
+                    || (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https"))) {
+                return null;
+            }
+            return uri.toASCIIString();
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
 }
