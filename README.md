@@ -18,7 +18,8 @@ The graphical landing screen includes live game search. Select a game to open it
 page, save it to your account, view reviews, and submit a review. Search results use cover
 thumbnails, and unmatched searches show popular games. Use the profile menu to sign in,
 create an account, or open Saved Games. Saved games persist in `saved-games.txt`; reviews
-submitted from the Swing UI are kept in memory for the current run.
+submitted from the Swing UI are kept in memory for the current run. Game detail pages show
+supported platforms and place the synopsis in a scrollable panel.
 
 To load RAWG cover art, set `RAWG_API_KEY` in the environment or in a root `.env` file.
 The app falls back to a bundled local image when the key, image URL, or network response
@@ -57,7 +58,7 @@ src/main/java/lootbox/
     LootBoxUI.java  — Swing landing page, genre browsing, and live game search
     User.java       — User model with email, admin flag, and saved-game lists
     UserList.java   — A named list of games (e.g. "Favorites")
-    Game.java       — Game model with title, description, genre, developer, release date
+    Game.java       — Game model with title, synopsis, platforms, cover art, and metadata
     GameCatalog.java— Game catalogue with search, browse-by-genre, trending/new
     Review.java     — Review with scoring, disclosure, and voting
     Vote.java       — A user's upvote (+1) or downvote (-1) on a review

@@ -14,7 +14,12 @@ public class GameCatalog {
 
     // Adds a new game to the catalog and returns it.
     public Game addGame(String title, String description, String genre, String developer, LocalDate releaseDate) {
-        Game game = new Game(nextGameId, title, description, genre, developer, releaseDate);
+        return addGame(title, description, genre, developer, releaseDate, "");
+    }
+
+    public Game addGame(String title, String description, String genre, String developer,
+            LocalDate releaseDate, String platforms) {
+        Game game = new Game(nextGameId, title, description, genre, developer, releaseDate, platforms);
         nextGameId++;
         games.add(game);
         return game;
@@ -78,7 +83,11 @@ public class GameCatalog {
     // The most recently released games (first 'count' of them).
     public List<Game> newlyReleased(int count) {
         List<Game> sorted = new ArrayList<>(games);
-        sorted.sort((a, b) -> b.getReleaseDate().compareTo(a.getReleaseDate()));
+        sorted.sort((a, b) -> {
+            if (a.getReleaseDate() == null) return b.getReleaseDate() == null ? 0 : 1;
+            if (b.getReleaseDate() == null) return -1;
+            return b.getReleaseDate().compareTo(a.getReleaseDate());
+        });
         return firstN(sorted, count);
     }
 
