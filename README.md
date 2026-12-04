@@ -9,7 +9,7 @@ The app is a Java Swing application with a console mode. Requirements: JDK 21+ a
 ## Run from Command Prompt (cmd.exe)
 
 ```powershell
-cd root directory
+cd root directory ex( C:\Users\pchmu\Documents\Code\game-review-app)
 
 javac -d out -sourcepath src/main/java src/main/java/lootbox/Main.java
 
