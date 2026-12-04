@@ -42,7 +42,7 @@ java -jar LootBox.jar
 ```
 
 
-| FR | Description |
+|  Description |
 |----|-------------|
 | FR1 | The system shall let a user create an account with a unique username and password and log in to that account.  |
 | FR2 | The system shall display a list of all games whose title contains the text entered in the search box.  |
