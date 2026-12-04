@@ -1,5 +1,7 @@
 # Compiled class file
 *.class
+out-test/
+.tools/
 
 # Log file
 *.log
