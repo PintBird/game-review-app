@@ -33,6 +33,23 @@ Use `--console` to start the original text interface instead:
 java -cp out lootbox.Main --console
 ```
 
+### Running tests
+
+Run the JUnit 5 NFR1 search performance test from the repository root with PowerShell:
+
+```powershell
+.\run-tests.ps1
+```
+
+The script downloads the standalone JUnit runner into `.tools/`, compiles the main and
+test sources into `out-test/`, and runs the 10,000-game in-memory search benchmark.
+If PowerShell's execution policy blocks local scripts, run it with a process-scoped
+bypass instead:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-tests.ps1
+```
+
 ### Run via JAR
 
 ```powershell
