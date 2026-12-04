@@ -1,6 +1,7 @@
 package lootbox;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 /**
  * Holds the demo catalogue that was formerly hard‑coded in Main.seed().
@@ -128,8 +129,41 @@ public final class DemoData {
                 "Fighting", "NetherRealm Studios", LocalDate.of(2023, 9, 19),
                 "PlayStation 5, Xbox Series X|S, PC, Nintendo Switch");
 
+        setSeededCoverImages(catalog);
+
         // Reviews (reviewIds start at 1 in Main.seed; we continue from there)
         // We don't create reviews here to keep DemoData independent of reviewIds state;
         // Main.seed() will still publish its own review after calling this.
+    }
+
+    private static void setSeededCoverImages(GameCatalog catalog) {
+        // Pin RAWG results so every seeded title loads its own art instead of an ambiguous search result.
+        Map<String, String> coverUrls = Map.ofEntries(
+                Map.entry("Hades", "https://media.rawg.io/media/games/1f4/1f47a270b8f241e4676b14d39ec620f7.jpg"),
+                Map.entry("Pyre", "https://media.rawg.io/media/games/e63/e635b8c7fbe3ffd69ad6c1c586cd250e.jpg"),
+                Map.entry("Marvel Rivals", "https://media.rawg.io/media/screenshots/3f0/3f0fdfc7c71655366aa83ab80ecab9b8.jpg"),
+                Map.entry("Cuphead", "https://media.rawg.io/media/games/226/2262cea0b385db6cf399f4be831603b0.jpg"),
+                Map.entry("Subnautica", "https://media.rawg.io/media/games/739/73990e3ec9f43a9e8ecafe207fa4f368.jpg"),
+                Map.entry("Grand Theft Auto VI", "https://media.rawg.io/media/games/734/7342a1cd82c8997ec620084ae4c2e7e4.jpg"),
+                Map.entry("The Legend of Zelda: Ocarina of Time (2026)", "https://media.rawg.io/media/games/c3b/c3bc70310175785b0c9d7bfc93624d5f.jpg"),
+                Map.entry("Resident Evil: Requiem", "https://media.rawg.io/media/games/ed6/ed613937e113a4d43fa0db771e527a2f.jpg"),
+                Map.entry("Sonic Unleashed", "https://media.rawg.io/media/games/553/553274881e0897c95ad75de9627265c3.jpg"),
+                Map.entry("Elden Ring", "https://media.rawg.io/media/games/b29/b294fdd866dcdb643e7bab370a552855.jpg"),
+                Map.entry("Final Fantasy VII Remake", "https://media.rawg.io/media/games/acf/acf26d699ac392c014656f7fb3224d3d.jpg"),
+                Map.entry("Pokémon Legends: Z-A", "https://media.rawg.io/media/games/845/84559a11f5ee0c73f23a4e3016cf7cba.jpg"),
+                Map.entry("Tekken 8", "https://media.rawg.io/media/games/ed3/ed3a5e9fab79022979de9ef420137f73.jpg"),
+                Map.entry("Street Fighter 6", "https://media.rawg.io/media/games/ce2/ce2463db40cec363f360c29ddcc56884.jpg"),
+                Map.entry("Dragon Ball FighterZ", "https://media.rawg.io/media/games/96b/96b9420bbd4bd1b79bf2a67f7779733a.jpg"),
+                Map.entry("Marvel's Wolverine (2026)", "https://media.rawg.io/media/games/28d/28d61be51ec0411e24c28f71122dcaaf.jpeg"),
+                Map.entry("Call of Duty: Modern Warfare 4 (2026)", "https://media.rawg.io/media/games/a93/a9304d97c8f264da59566a0f5e0a2181.jpeg"),
+                Map.entry("LEGO Batman: Legacy of the Dark Knight", "https://media.rawg.io/media/games/69a/69a6a1097f82210dbf8583f8e0d09123.jpg"),
+                Map.entry("Super Mario Odyssey", "https://media.rawg.io/media/games/267/267bd0dbc496f52692487d07d014c061.jpg"),
+                Map.entry("Mortal Kombat 1", "https://media.rawg.io/media/games/155/155087d7b9c1225cda0ab9e586b6374d.jpg"));
+        for (Game game : catalog.all()) {
+            String coverUrl = coverUrls.get(game.getTitle());
+            if (coverUrl != null) {
+                game.setCoverImageUrl(coverUrl);
+            }
+        }
     }
 }
