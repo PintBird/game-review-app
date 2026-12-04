@@ -49,7 +49,14 @@ bypass instead:
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-tests.ps1
 ```
-
+NF2 Fallback Preformace -
+```powershell
+$JunitJar = (Get-ChildItem -Path lib -Filter "junit-platform-console-standalone-*.jar" | Select-Object -First 1).FullName
+New-Item -ItemType Directory -Force -Path out\main, out\test | Out-Null
+javac -encoding UTF-8 -cp $JunitJar -d out\main (Get-ChildItem -Path src\main\java -Filter *.java -Recurse).FullName
+javac -encoding UTF-8 -cp "out\main;$JunitJar" -d out\test (Get-ChildItem -Path src\test\java -Filter *.java -Recurse).FullName
+java -jar $JunitJar execute --class-path "out\main;out\test" --select-class lootbox.NFR2
+```
 ### Run via JAR
 
 ```powershell
